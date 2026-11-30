@@ -3,40 +3,20 @@
 Elektronik ürün üreten bir firma için stok, üretim, müşteri talebi ve sevkiyat takibi; lot ve
 seri numarası bazında izlenebilirlik.
 
-Site örnek verilerle açılır. Kullanıcı adı `admin`; şifre size ayrıca iletilir.
+## Çalıştırma
 
-## Docker ile açma
+```
+docker compose up --build
+```
 
-1. Docker Desktop'ı açın.
-2. Proje klasöründe terminalde çalıştırın:
+ya da (.NET 10, SQL Server Express, Node.js):
 
-   ```
-   docker compose up --build
-   ```
+```
+dotnet run --project backend/PresentationLayer
+cd frontend && npm install && npm run dev
+```
 
-3. Tarayıcıda http://localhost:3000 adresini açın.
-
-İlk açılış 5–10 dakika sürebilir. Kapatmak için terminalde **Ctrl + C**.
-
-## Docker'sız açma
-
-.NET SDK 10, SQL Server Express ve Node.js kurulu olmalıdır.
-
-1. Sunucuyu başlatın:
-
-   ```
-   dotnet run --project backend/PresentationLayer
-   ```
-
-2. Ayrı bir terminalde arayüzü başlatın:
-
-   ```
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-3. Tarayıcıda http://localhost:3000 adresini açın.
+Adres: http://localhost:3000 — kullanıcı `admin`, şifre ayrıca iletilir. Örnek veriler ilk açılışta yüklenir.
 
 ## Temel kurallar
 
