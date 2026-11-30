@@ -36,7 +36,7 @@ public class UretimSirasiServisi(AppDbContext db, IStokLotuRepository lotlar, IU
     {
         var bugun = Zaman.Bugun();
         var kalemler = await db.SiparisKalemleri.AsNoTracking()
-            .Where(k => k.Siparis!.IptalZamani == null && k.Urun!.Aktif)
+            .Where(k => k.Siparis!.IptalZamani == null && k.Urun!.Aktif && k.Urun.Agac.Any())
             .Select(k => new
             {
                 k.Id, k.UrunId, UrunAd = k.Urun!.Ad, MusteriAd = k.Siparis!.Musteri!.Ad, k.Siparis.IstenenTarih, k.SiparisId,

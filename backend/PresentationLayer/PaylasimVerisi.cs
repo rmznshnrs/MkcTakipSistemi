@@ -17,7 +17,7 @@ public static class PaylasimVerisi
             ayarlar["Jwt:Anahtar"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
     }
 
-    public static async Task IlkAcilistaKurAsync(IServiceProvider servisler)
+    public static async Task IlkAcilistaKurAsync(IServiceProvider servisler, bool ornekVeri = true)
     {
         using var kapsam = servisler.CreateScope();
         var db = kapsam.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -41,16 +41,18 @@ public static class PaylasimVerisi
         var betik = await okuyucu.ReadToEndAsync();
         await using var islem = await db.Database.BeginTransactionAsync();
         var baglanti = db.Database.GetDbConnection();
-        foreach (var parca in betik.Replace("\r\n", "\n").Split("\n;;\n", StringSplitOptions.RemoveEmptyEntries))
+        var parcalar = betik.Replace("\r\n", "\n").Split("\n;;\n", StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        if (!ornekVeri)
+            parcalar = [parcalar[0], "DELETE FROM [Kullanici] WHERE [KullaniciAdi] <> N'admin';"];
+        foreach (var parca in parcalar)
         {
-            if (string.IsNullOrWhiteSpace(parca))
-                continue;
             await using var komut = baglanti.CreateCommand();
             komut.Transaction = islem.GetDbTransaction();
             komut.CommandText = parca;
             await komut.ExecuteNonQueryAsync();
         }
         await islem.CommitAsync();
-        Console.WriteLine("Veritabanı kuruldu ve örnek veriler yüklendi.");
+        Console.WriteLine(ornekVeri ? "Veritabanı kuruldu ve örnek veriler yüklendi." : "Veritabanı boş olarak kuruldu.");
     }
 }

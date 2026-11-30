@@ -60,7 +60,7 @@ if (args.Contains("ornek-veri"))
     return;
 }
 
-await PaylasimVerisi.IlkAcilistaKurAsync(app.Services);
+await PaylasimVerisi.IlkAcilistaKurAsync(app.Services, app.Configuration.GetValue("OrnekVeri", true));
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

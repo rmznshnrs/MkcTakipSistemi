@@ -20,6 +20,7 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: "Development"
+      OrnekVeri: "${ORNEK_VERI:-true}"
       ConnectionStrings__LotTakip: "Server=veritabani,1433;Database=StokLotSistemi;User Id=sa;Password=StokLot_Docker2026!;TrustServerCertificate=True"
     depends_on:
       veritabani:
