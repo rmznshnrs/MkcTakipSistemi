@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/node_modules
+**/.next
+**/TestResults
+**/appsettings.Development.json
+**/*.tsbuildinfo
+.git
+.claude
+CLAUDE.md
+ADIMLAR.md
+backend/BusinessLayer/IlkKurulum.cs
