@@ -32,7 +32,7 @@ export default function MalGirisiFormu({ parcalar, kaydedildi, tedarikci, parcaI
   const [mesaj, setMesaj] = useState<MesajBilgisi | null>(null);
   const [sonLot, setSonLot] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
-  const tcmb = useTcmbKur((kur) => setForm((f) => ({ ...f, kur })));
+  const tcmb = useTcmbKur(form.paraBirimi as ParaBirimi, form.kur, (kur) => setForm((f) => ({ ...f, kur })));
   const lotUyarisi = useNumaraKontrol("lot", form.lotNo);
   const onek = formsuz ? `mg${parcaId ?? ""}-` : "";
 

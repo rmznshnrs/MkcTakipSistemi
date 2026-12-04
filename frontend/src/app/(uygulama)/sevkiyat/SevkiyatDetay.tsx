@@ -45,7 +45,7 @@ export default function SevkiyatDetay({ id }: { id: number }) {
             <div className="adim-baslik">Sevkiyat</div>
             {s.durum === "Hazirlaniyor" ? (
               <div className="bas-satir">
-                {s.no ? <div className="buyuk-numara">{s.no}</div> : <span className="soluk">Sevkiyat no girilmedi</span>}
+                {s.no ? <div className="buyuk-numara">{s.no}</div> : <span className="soluk">İrsaliye no girilmedi</span>}
               </div>
             ) : (
               <SevkiyatNoBilgisi key={`sv-${s.no ?? ""}`} id={s.id} no={s.no} degisti={yenile} />
@@ -53,7 +53,6 @@ export default function SevkiyatDetay({ id }: { id: number }) {
             <div className="iz-ad">{sevkiyatRozeti(s)}</div>
             <div className="bilgi-liste">
               <div className="bilgi"><span>Müşteri</span><Link href={`/musteriler?id=${s.musteriId}`}>{s.musteriAd}</Link></div>
-              <IrsaliyeNoBilgisi key={`irs-${s.irsaliyeNo}`} id={s.id} no={s.irsaliyeNo} degisti={yenile} />
               {s.siparisId && <div className="bilgi"><span>Talep</span><Link href={siparisAdresi(s.siparisId)}>Talebi Aç</Link></div>}
               {s.aciklama && <div className="bilgi"><span>Açıklama</span><span>{s.aciklama}</span></div>}
               <div className="bilgi"><span>Kaydeden</span><span>{s.kullaniciAd}</span></div>
@@ -198,7 +197,7 @@ function KargoBilgisi({ s, secili, degisti }: { s: Sevkiyat; secili: string[]; d
     <form className="form-dikey" onSubmit={kaydet}>
       {hazirlaniyor && (
         <div className="alan">
-          <label htmlFor="kargo-sv-no">Sevkiyat No</label>
+          <label htmlFor="kargo-sv-no">İrsaliye No</label>
           <input id="kargo-sv-no" className="girdi girdi--mono" maxLength={20} value={no} onChange={(e) => setNo(e.target.value)} />
           <NumaraUyarisi tur="sevkiyat" deger={no} haric={s.id} />
         </div>
@@ -215,53 +214,6 @@ function KargoBilgisi({ s, secili, degisti }: { s: Sevkiyat; secili: string[]; d
       <div className="dugme-grup">
         {s.takipNo && <button type="button" className="btn btn--ikincil btn--kucuk" onClick={() => setDuzenle(false)}>Vazgeç</button>}
         <button type="submit" className="btn btn--kucuk" disabled={bekliyor}>{s.durum === "Hazirlaniyor" ? "Kargoya Verildi" : "Kaydet"}</button>
-      </div>
-    </form>
-  );
-}
-
-function IrsaliyeNoBilgisi({ id, no, degisti }: { id: number; no: string; degisti: () => void }) {
-  const [duzenle, setDuzenle] = useState(false);
-  const [deger, setDeger] = useState(no);
-  const [hata, setHata] = useState("");
-  const [bekliyor, setBekliyor] = useState(false);
-
-  async function kaydet(e: FormEvent) {
-    e.preventDefault();
-    setHata("");
-    setBekliyor(true);
-    try {
-      await sevkiyat.irsaliye(id, deger.trim());
-      setDuzenle(false);
-      degisti();
-    } catch (err) {
-      setHata(err instanceof ApiHatasi ? err.message : "Kaydedilemedi.");
-    } finally {
-      setBekliyor(false);
-    }
-  }
-
-  if (!duzenle) {
-    return (
-      <div className="bilgi">
-        <span>İrsaliye No</span>
-        <span>
-          {no ? <span className="mono">{no}</span> : <span className="soluk">Girilmedi</span>}{" "}
-          <button type="button" className="btn-baglanti" onClick={() => setDuzenle(true)}>{no ? "Düzelt" : "İrsaliye No Gir"}</button>
-        </span>
-      </div>
-    );
-  }
-  return (
-    <form className="form-dikey" onSubmit={kaydet}>
-      <div className="alan">
-        <label htmlFor="irsaliye-no">İrsaliye No</label>
-        <input id="irsaliye-no" className="girdi girdi--mono" maxLength={100} autoFocus value={deger} onChange={(e) => setDeger(e.target.value)} />
-      </div>
-      {hata && <div className="mesaj mesaj--error" role="alert">{hata}</div>}
-      <div className="dugme-grup">
-        <button type="button" className="btn btn--ikincil btn--kucuk" onClick={() => setDuzenle(false)}>Vazgeç</button>
-        <button type="submit" className="btn btn--kucuk" disabled={bekliyor}>Kaydet</button>
       </div>
     </form>
   );
@@ -291,15 +243,15 @@ function SevkiyatNoBilgisi({ id, no, degisti }: { id: number; no: string | null;
   if (!duzenle) {
     return (
       <div className="bas-satir">
-        {no ? <div className="buyuk-numara">{no}</div> : <span className="soluk">Sevkiyat no girilmedi</span>}
-        <button type="button" className="btn-baglanti" onClick={() => setDuzenle(true)}>{no ? "Düzelt" : "Sevkiyat No Gir"}</button>
+        {no ? <div className="buyuk-numara">{no}</div> : <span className="soluk">İrsaliye no girilmedi</span>}
+        <button type="button" className="btn-baglanti" onClick={() => setDuzenle(true)}>{no ? "Düzelt" : "İrsaliye No Gir"}</button>
       </div>
     );
   }
   return (
     <form className="form-dikey" onSubmit={kaydet}>
       <div className="alan">
-        <label htmlFor="sevkiyat-no">Sevkiyat No</label>
+        <label htmlFor="sevkiyat-no">İrsaliye No</label>
         <input id="sevkiyat-no" className="girdi girdi--mono" maxLength={20} autoFocus value={deger} onChange={(e) => setDeger(e.target.value)} />
         <NumaraUyarisi tur="sevkiyat" deger={deger} haric={id} />
       </div>

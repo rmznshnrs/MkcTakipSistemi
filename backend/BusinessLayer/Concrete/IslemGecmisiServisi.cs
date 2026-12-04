@@ -100,6 +100,21 @@ public class IslemGecmisiServisi(AppDbContext db) : IIslemGecmisiServisi
                 .ToListAsync(ct);
             liste.AddRange(gruplar.Select(g => new IslemDto(g.Key.OlusturmaZamani, "hurda", g.Key.Kisi,
                 $"{(g.Key.Tur.ToString() == "Kayip" ? "Kayıp" : "Hurda")} · {g.Adet} ürün · {g.Key.Aciklama}", g.Ilk, "seri")));
+            var eskiler = await db.HurdaGeriAlmalari.AsNoTracking()
+                .Where(h => h.HurdaZamani < sinir && (yapanId == null || h.HurdaKullaniciId == yapanId))
+                .GroupBy(h => new { h.HurdaZamani, h.Tur, h.HurdaAciklama,
+                                    Kisi = h.HurdaKullanici!.Ad + " " + h.HurdaKullanici.Soyad })
+                .OrderByDescending(g => g.Key.HurdaZamani).Take(adet)
+                .Select(g => new { g.Key, Adet = g.Count(), Ilk = g.Min(h => h.Uretim!.SeriNo) })
+                .ToListAsync(ct);
+            liste.AddRange(eskiler.Select(g => new IslemDto(g.Key.HurdaZamani, "hurda", g.Key.Kisi,
+                $"{(g.Key.Tur.ToString() == "Kayip" ? "Kayıp" : "Hurda")} · {g.Adet} ürün · {g.Key.HurdaAciklama}", g.Ilk, "seri")));
+            liste.AddRange(await db.HurdaGeriAlmalari.AsNoTracking()
+                .Where(h => h.OlusturmaZamani < sinir && (yapanId == null || h.OlusturanKullaniciId == yapanId))
+                .OrderByDescending(h => h.OlusturmaZamani).Take(adet)
+                .Select(h => new IslemDto(h.OlusturmaZamani, "hurda", h.OlusturanKullanici!.Ad + " " + h.OlusturanKullanici.Soyad,
+                    (h.Tur == UretimHurdaTuru.Kayip ? "Kayıptan" : "Hurdadan") + " geri alındı · " + h.Aciklama, h.Uretim!.SeriNo, "seri"))
+                .ToListAsync(ct));
         }
 
         if (Al("sorun"))

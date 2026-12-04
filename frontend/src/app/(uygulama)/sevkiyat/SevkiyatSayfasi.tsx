@@ -73,7 +73,7 @@ function SevkiyatListesi() {
             ))}
           </div>
           <div className="arama-satiri">
-            <input type="search" className="girdi girdi--ara" aria-label="Sevkiyatlarda ara" placeholder="Sipariş no, müşteri, takip no, seri no"
+            <input type="search" className="girdi girdi--ara" aria-label="Sevkiyatlarda ara" placeholder="İrsaliye no, sipariş no, müşteri, seri no"
               value={arama} onChange={(e) => setArama(e.target.value)} />
             <Link href="/sevkiyat?yeni=1" className="btn btn--kucuk">+ Yeni Sevkiyat</Link>
           </div>
@@ -83,7 +83,7 @@ function SevkiyatListesi() {
           <table className="tablo">
             <thead>
               <tr>
-                {baslik("no", "Sevkiyat No")}
+                {baslik("no", "İrsaliye No")}
                 {baslik("siparisNo", "Sipariş No")}
                 {baslik("tarih", "Tarih")}
                 {baslik("musteri", "Müşteri")}

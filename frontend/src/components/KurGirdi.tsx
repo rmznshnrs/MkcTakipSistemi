@@ -1,45 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { ApiHatasi, kurlar, type Kurlar, type ParaBirimi } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { ApiHatasi, kurlar, type ParaBirimi } from "@/lib/api";
 import { tarih } from "@/lib/bicim";
 
-let bekleyen: Promise<Kurlar> | null = null;
+export function useTcmbKur(birim: ParaBirimi, kur: string, setKur: (metin: string) => void) {
+  const [not, setNot] = useState<{ metin: string; hata: boolean } | null>(null);
+  const sira = useRef(0);
 
-function tcmbKurlari() {
-  bekleyen ??= kurlar().catch((e) => {
-    bekleyen = null;
-    throw e;
-  });
-  return bekleyen;
-}
-
-export async function tcmbKuru(birim: ParaBirimi) {
-  const k = await tcmbKurlari();
-  const deger = k.kurlar[birim];
-  if (deger === undefined) throw new ApiHatasi(0, `${birim} kuru bulunamadı.`);
-  return { metin: String(deger).replace(".", ","), tarih: k.tarih };
-}
-
-export function useTcmbKur(setKur: (metin: string) => void) {
-  const [durum, setDurum] = useState<{ not: string; hata: boolean } | null>(null);
-  const [bekliyor, setBekliyor] = useState(false);
-
-  async function getir(birim: ParaBirimi) {
-    if (birim === "TRY") return setDurum(null);
-    setBekliyor(true);
+  async function getir(b: ParaBirimi) {
+    const no = ++sira.current;
+    if (b === "TRY") return setNot(null);
+    setNot({ metin: "Merkez Bankası kuru alınıyor…", hata: false });
     try {
-      const k = await tcmbKuru(birim);
-      setKur(k.metin);
-      setDurum({ not: `Merkez Bankası döviz satış kuru · ${tarih(k.tarih)}`, hata: false });
+      const k = await kurlar();
+      const deger = k.kurlar[b];
+      if (no !== sira.current) return;
+      if (deger === undefined) return setNot({ metin: `${b} kuru bulunamadı, elle girin.`, hata: true });
+      setKur(String(deger).replace(".", ","));
+      setNot({ metin: `Merkez Bankası döviz satış kuru · ${tarih(k.tarih)}`, hata: false });
     } catch (err) {
-      setDurum({ not: err instanceof ApiHatasi ? err.message : "Kur alınamadı, elle girin.", hata: true });
-    } finally {
-      setBekliyor(false);
+      if (no === sira.current) setNot({ metin: err instanceof ApiHatasi ? err.message : "Kur alınamadı, elle girin.", hata: true });
     }
   }
 
-  return { durum, bekliyor, getir, temizle: () => setDurum(null) };
+  const ilk = useRef({ birim, kur, getir });
+  useEffect(() => {
+    if (ilk.current.birim !== "TRY" && !ilk.current.kur.trim()) ilk.current.getir(ilk.current.birim);
+  }, []);
+
+  return { not, getir, temizle: () => { sira.current++; setNot(null); } };
 }
 
 export default function KurGirdi({ id, birim, value, onChange, kur }: {
@@ -51,15 +41,10 @@ export default function KurGirdi({ id, birim, value, onChange, kur }: {
 }) {
   return (
     <div className="alan">
-      <div className="bas-satir">
-        <label htmlFor={id}>Kur (TL)</label>
-        <button type="button" className="btn-baglanti kur-getir" disabled={kur.bekliyor} onClick={() => kur.getir(birim)}>
-          {kur.bekliyor ? "Alınıyor…" : "Güncel kur"}
-        </button>
-      </div>
+      <label htmlFor={id}>Kur (TL)</label>
       <input id={id} className="girdi" inputMode="decimal" value={value} placeholder={`1 ${birim} kaç TL`}
         onChange={(e) => { kur.temizle(); onChange(e.target.value); }} />
-      {kur.durum && <span className={kur.durum.hata ? "not not--hata" : "not"}>{kur.durum.not}</span>}
+      {kur.not && <span className={kur.not.hata ? "not not--hata" : "not"}>{kur.not.metin}</span>}
     </div>
   );
 }

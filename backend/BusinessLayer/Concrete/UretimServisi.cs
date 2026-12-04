@@ -74,6 +74,55 @@ public class UretimServisi(AppDbContext db, IStokLotuRepository lotlar, IUretimR
         }, ct);
     }
 
+    public async Task<List<HurdaKaydiDto>> HurdalarAsync(string? arama = null, CancellationToken ct = default)
+    {
+        arama = arama?.Trim();
+        var desen = string.IsNullOrEmpty(arama) ? null : Arama.Desen(arama);
+        var aktif = await db.UretimHurdalari.AsNoTracking()
+            .Where(h => desen == null || EF.Functions.Like(h.Uretim!.SeriNo, desen) || EF.Functions.Like(h.Uretim.Urun!.Ad, desen)
+                        || EF.Functions.Like(h.Uretim.Urun.Kod, desen) || EF.Functions.Like(h.Aciklama, desen))
+            .Select(h => new HurdaKaydiDto(h.UretimId, h.Uretim!.SeriNo, h.Uretim.UrunId, h.Uretim.Urun!.Kod, h.Uretim.Urun.Ad,
+                h.Tur.ToString(), h.Aciklama, h.OlusturmaZamani, h.OlusturanKullanici!.Ad + " " + h.OlusturanKullanici.Soyad,
+                null, null, null))
+            .ToListAsync(ct);
+        var geriAlinan = await db.HurdaGeriAlmalari.AsNoTracking()
+            .Where(h => desen == null || EF.Functions.Like(h.Uretim!.SeriNo, desen) || EF.Functions.Like(h.Uretim.Urun!.Ad, desen)
+                        || EF.Functions.Like(h.Uretim.Urun.Kod, desen) || EF.Functions.Like(h.HurdaAciklama, desen)
+                        || EF.Functions.Like(h.Aciklama, desen))
+            .Select(h => new HurdaKaydiDto(h.UretimId, h.Uretim!.SeriNo, h.Uretim.UrunId, h.Uretim.Urun!.Kod, h.Uretim.Urun.Ad,
+                h.Tur.ToString(), h.HurdaAciklama, h.HurdaZamani, h.HurdaKullanici!.Ad + " " + h.HurdaKullanici.Soyad,
+                h.OlusturmaZamani, h.OlusturanKullanici!.Ad + " " + h.OlusturanKullanici.Soyad, h.Aciklama))
+            .ToListAsync(ct);
+        return [.. aktif.Concat(geriAlinan).OrderByDescending(h => h.GeriAlmaZamani ?? h.Zaman).ThenBy(h => h.SeriNo)];
+    }
+
+    public Task<HurdaKaydiDto> HurdaGeriAlAsync(int uretimId, HurdaGeriAlIstek istek, int kullaniciId, CancellationToken ct = default)
+    {
+        var aciklama = (istek.Aciklama ?? "").Trim();
+        if (aciklama.Length == 0)
+            throw new IsKuraliHatasi("Geri alma nedenini girin.");
+        if (aciklama.Length > 500)
+            throw new IsKuraliHatasi("Açıklama en fazla 500 karakter olabilir.");
+        return Islem.CalistirAsync(db, async () =>
+        {
+            var admin = await Kullanicilar.AdminGetirAsync(db, kullaniciId, "Hurdadan geri alma", ct);
+            var h = await db.UretimHurdalari.Include(x => x.Uretim).ThenInclude(u => u!.Urun).Include(x => x.OlusturanKullanici)
+                        .SingleOrDefaultAsync(x => x.UretimId == uretimId, ct)
+                    ?? throw new BulunamadiHatasi("Bu ürün hurdada ya da kayıpta değil.");
+            var kayit = new HurdaGeriAlma
+            {
+                UretimId = h.UretimId, Tur = h.Tur, HurdaAciklama = h.Aciklama, HurdaKullaniciId = h.OlusturanKullaniciId,
+                HurdaZamani = h.OlusturmaZamani, Aciklama = aciklama, OlusturanKullanici = admin, OlusturmaZamani = Zaman.Simdi(),
+            };
+            db.HurdaGeriAlmalari.Add(kayit);
+            db.UretimHurdalari.Remove(h);
+            await db.SaveChangesAsync(ct);
+            return new HurdaKaydiDto(h.UretimId, h.Uretim!.SeriNo, h.Uretim.UrunId, h.Uretim.Urun!.Kod, h.Uretim.Urun.Ad,
+                h.Tur.ToString(), h.Aciklama, h.OlusturmaZamani, $"{h.OlusturanKullanici!.Ad} {h.OlusturanKullanici.Soyad}",
+                kayit.OlusturmaZamani, $"{admin.Ad} {admin.Soyad}", aciklama);
+        }, ct);
+    }
+
     public async Task<UretimOnizlemeDto> OnizleAsync(int urunId, int adet, CancellationToken ct = default)
     {
         var urun = await UrunGetirAsync(urunId, adet, ct);

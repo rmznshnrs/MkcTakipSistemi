@@ -19,7 +19,7 @@ public class SemaTestleri(TestVeritabani vt) : VeritabaniTesti(vt)
         var tablolar = await Db.Database.SqlQueryRaw<string>(
             "SELECT name AS Value FROM sys.tables WHERE name <> '__EFMigrationsHistory'").ToListAsync();
         Assert.Equal(
-            ["Kullanici", "Musteri", "Parca", "Satis", "SatisIade", "SatisKalemi", "SifreSifirlama", "Siparis", "SiparisDosyasi", "SiparisKalemi", "StokDuzeltme",
+            ["HurdaGeriAlma", "Kullanici", "Musteri", "Parca", "Satis", "SatisIade", "SatisKalemi", "SifreSifirlama", "Siparis", "SiparisDosyasi", "SiparisKalemi", "StokDuzeltme",
              "StokLotu", "TakvimPlani", "Tedarikci", "Uretim", "UretimEmri", "UretimEmriParcasi", "UretimHurda", "UretimTuketim", "Urun", "UrunAgaci", "UrunGeriCagirma"],
             tablolar.Order());
     }

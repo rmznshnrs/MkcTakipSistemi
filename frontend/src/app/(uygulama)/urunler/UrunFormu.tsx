@@ -32,7 +32,7 @@ export default function UrunFormu({ urun, parcalar, kaydedildi }: Props) {
   const [satirHatasi, setSatirHatasi] = useState("");
   const [mesaj, setMesaj] = useState<MesajBilgisi | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
-  const tcmb = useTcmbKur(setKur);
+  const tcmb = useTcmbKur(paraBirimi, kur, setKur);
 
   function satirEkle() {
     setSatirHatasi("");

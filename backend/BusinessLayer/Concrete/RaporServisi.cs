@@ -97,7 +97,7 @@ public class RaporServisi(AppDbContext db, IOzetServisi ozet, ISiparisServisi si
                 u.MusteriAd, u.SatisTarihi, string.Join(", ", u.GeriCagrilanLotlar) })]);
 
         Tablo(wb.Worksheets.Add("Sevkiyat"), 1,
-            ["Sevkiyat No", "Tarih", "Müşteri", "Sipariş No", "Ürünler", "Seri Numaraları", "Kargo Firması", "Takip No", "Durum",
+            ["İrsaliye No", "Tarih", "Müşteri", "Sipariş No", "Ürünler", "Seri Numaraları", "Kargo Firması", "Takip No", "Durum",
              "Kargoya Verildi", "Teslim Edildi"],
             [.. sevkiyatlar.Select(s => new object?[] {
                 s.No, s.Zaman is { } z ? Yerel(z) : s.Tarih, s.MusteriAd, s.SiparisNo,

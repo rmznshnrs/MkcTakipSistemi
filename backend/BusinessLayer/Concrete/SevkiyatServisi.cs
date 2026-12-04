@@ -24,7 +24,6 @@ public class SevkiyatServisi(AppDbContext db) : ISevkiyatServisi
             var desen = Arama.Desen(arama);
             q = q.Where(s => EF.Functions.Like(s.No, desen) || EF.Functions.Like(s.Musteri!.Ad, desen)
                              || EF.Functions.Like(s.TakipNo, desen)
-                             || EF.Functions.Like(s.IrsaliyeNo, desen)
                              || (s.Siparis != null && EF.Functions.Like(s.Siparis.SiparisNo, desen))
                              || s.Kalemler.Any(k => EF.Functions.Like(k.Uretim!.SeriNo, desen))
                              || s.Iadeler.Any(i => EF.Functions.Like(i.Uretim!.SeriNo, desen)));
@@ -64,7 +63,6 @@ public class SevkiyatServisi(AppDbContext db) : ISevkiyatServisi
             sevkiyat.Aciklama = (istek.Aciklama ?? "").Trim();
             sevkiyat.No = null;
             KargoYaz(sevkiyat, istek.KargoFirmasi, istek.TakipNo, zorunlu: false);
-            sevkiyat.IrsaliyeNo = IrsaliyeKontrol(istek.IrsaliyeNo);
             sevkiyat.No = await NoKontrolAsync(sevkiyat.Id, istek.SevkiyatNo, ct);
             await db.SaveChangesAsync(ct);
             return await GetirAsync(sevkiyat.Id, ct);
@@ -95,8 +93,6 @@ public class SevkiyatServisi(AppDbContext db) : ISevkiyatServisi
                     throw new IsKuraliHatasi($"Geri çağrılmış ürün kargoya verilemez: {string.Join(", ", geriCagrilan.Order())}");
             }
             KargoYaz(s, istek.KargoFirmasi, istek.TakipNo, zorunlu: true);
-            if (istek.IrsaliyeNo is not null)
-                s.IrsaliyeNo = IrsaliyeKontrol(istek.IrsaliyeNo);
             if (istek.SevkiyatNo is not null)
                 s.No = await NoKontrolAsync(id, istek.SevkiyatNo, ct);
             if (kalanlar.Count > 0)
@@ -177,27 +173,10 @@ public class SevkiyatServisi(AppDbContext db) : ISevkiyatServisi
         if (no.Length == 0)
             return null;
         if (no.Length > 20)
-            throw new IsKuraliHatasi("Sevkiyat no en fazla 20 karakter olabilir.");
+            throw new IsKuraliHatasi("İrsaliye no en fazla 20 karakter olabilir.");
         if (await db.Satislar.Where(x => x.Id != id).AnyAsync(Numara.Ayni<Satis>(x => x.No, no), ct))
-            throw new IsKuraliHatasi("Bu sevkiyat no başka bir sevkiyatta kullanılıyor.");
+            throw new IsKuraliHatasi("Bu irsaliye no başka bir sevkiyatta kullanılıyor.");
         return no;
-    }
-
-    public Task<SevkiyatDto> IrsaliyeAsync(int id, string? irsaliyeNo, CancellationToken ct = default) =>
-        Islem.CalistirAsync(db, async () =>
-        {
-            var s = await db.Satislar.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new BulunamadiHatasi("Sevkiyat bulunamadı.");
-            s.IrsaliyeNo = IrsaliyeKontrol(irsaliyeNo);
-            await db.SaveChangesAsync(ct);
-            return await GetirAsync(id, ct);
-        }, ct);
-
-    private static string IrsaliyeKontrol(string? no)
-    {
-        var n = (no ?? "").Trim();
-        if (n.Length > 100)
-            throw new IsKuraliHatasi("İrsaliye no en fazla 100 karakter olabilir.");
-        return n;
     }
 
     private static void KargoYaz(Satis s, string? firma, string? takipNo, bool zorunlu)
@@ -230,5 +209,5 @@ public class SevkiyatServisi(AppDbContext db) : ISevkiyatServisi
         s.KargoFirmasi, s.TakipNo, s.Aciklama, s.KargoZamani, s.TeslimZamani, s.OlusturmaZamani,
         $"{s.OlusturanKullanici!.Ad} {s.OlusturanKullanici.Soyad}",
         [.. s.Kalemler.Select(k => new SevkiyatKalemiDto(k.Uretim!.SeriNo, k.Uretim.Urun!.Ad)).OrderBy(k => k.SeriNo)],
-        [.. s.Iadeler.Select(i => i.Uretim!.SeriNo).Distinct().Order()], s.IrsaliyeNo);
+        [.. s.Iadeler.Select(i => i.Uretim!.SeriNo).Distinct().Order()]);
 }

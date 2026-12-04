@@ -95,15 +95,26 @@ public class YeniAlanTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     }
 
     [Fact]
-    public async Task Sevkiyatta_irsaliye_no()
+    public async Task Hurda_geri_alinir_ve_kaydi_saklanir()
     {
-        var siparis = new SiparisServisi(Db);
-        var sevkiyat = new SevkiyatServisi(Db);
-        await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        var s = await siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 1, ["SN-IP-001"])]), Kullanici.Id);
-        var v = Assert.Single(await sevkiyat.ListeAsync(durum: "Hazirlaniyor"));
-        Assert.Equal("IRS-7", (await sevkiyat.KargoAsync(v.Id, new KargoIstek("Aras", "123", IrsaliyeNo: " IRS-7 "))).IrsaliyeNo);
-        Assert.Equal("IRS-9", (await sevkiyat.IrsaliyeAsync(v.Id, "IRS-9")).IrsaliyeNo);
-        Assert.Single(await sevkiyat.ListeAsync("IRS-9"));
+        await Uretim.UretAsync(Urun.Id, 2, Kullanici.Id);
+        await Uretim.HurdayaAyirAsync(new UretimHurdaIstek(["SN-IP-001"], "Kayip", "Bulunamadı"), Admin.Id);
+        var id = (await Uretim.UretimGecmisiAsync()).Single(u => u.SeriNo == "SN-IP-001").UretimId;
+
+        var aktif = Assert.Single(await Uretim.HurdalarAsync());
+        Assert.Equal(("SN-IP-001", "Kayip", "Bulunamadı", (DateTimeOffset?)null), (aktif.SeriNo, aktif.Tur, aktif.Aciklama, aktif.GeriAlmaZamani));
+
+        await Assert.ThrowsAsync<YetkiHatasi>(() => Uretim.HurdaGeriAlAsync(id, new HurdaGeriAlIstek("x"), Kullanici.Id));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Uretim.HurdaGeriAlAsync(id, new HurdaGeriAlIstek(" "), Admin.Id));
+
+        var g = await Uretim.HurdaGeriAlAsync(id, new HurdaGeriAlIstek(" Rafta bulundu "), Admin.Id);
+        Assert.Equal(("Bulunamadı", "Rafta bulundu", "Ad Min"), (g.Aciklama, g.GeriAlmaAciklama, g.GeriAlanAd));
+        Assert.Null((await Uretim.UretimGecmisiAsync()).Single(u => u.SeriNo == "SN-IP-001").Hurda);
+        await Satis.SatilabilirAsync("SN-IP-001");
+        await Assert.ThrowsAsync<BulunamadiHatasi>(() => Uretim.HurdaGeriAlAsync(id, new HurdaGeriAlIstek("x"), Admin.Id));
+
+        await Uretim.HurdayaAyirAsync(new UretimHurdaIstek(["SN-IP-001"], "Hurda", "Kırıldı"), Admin.Id);
+        var liste = await Uretim.HurdalarAsync("SN-IP-001");
+        Assert.Equal([("Hurda", false), ("Kayip", true)], liste.Select(h => (h.Tur, h.GeriAlmaZamani != null)));
     }
 }

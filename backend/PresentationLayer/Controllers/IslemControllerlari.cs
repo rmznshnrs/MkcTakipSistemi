@@ -93,6 +93,14 @@ public class UretimController(IUretimServisi uretim, IUretimSirasiServisi sira) 
     [Authorize(Policy = Politikalar.Admin)]
     public Task<UretimHurdaSonucuDto> Hurda(UretimHurdaIstek istek, CancellationToken ct) =>
         uretim.HurdayaAyirAsync(istek, User.KullaniciId(), ct);
+
+    [HttpGet("hurda")]
+    public Task<List<HurdaKaydiDto>> Hurdalar([FromQuery] string? arama, CancellationToken ct) => uretim.HurdalarAsync(arama, ct);
+
+    [HttpPost("hurda/{uretimId:int}/geri-al")]
+    [Authorize(Policy = Politikalar.Admin)]
+    public Task<HurdaKaydiDto> HurdaGeriAl(int uretimId, HurdaGeriAlIstek istek, CancellationToken ct) =>
+        uretim.HurdaGeriAlAsync(uretimId, istek, User.KullaniciId(), ct);
 }
 
 [ApiController]
@@ -171,10 +179,6 @@ public class SevkiyatController(ISevkiyatServisi sevkiyat) : ControllerBase
         var s = await sevkiyat.OlusturAsync(istek, User.KullaniciId(), ct);
         return Created($"/api/sevkiyat/{s.Id}", s);
     }
-
-    [HttpPut("{id:int}/irsaliye")]
-    public Task<SevkiyatDto> Irsaliye(int id, SevkiyatNoIstek istek, CancellationToken ct) => sevkiyat.IrsaliyeAsync(id, istek.No, ct);
-
     [HttpPut("{id:int}/kargo")]
     public Task<SevkiyatDto> Kargo(int id, KargoIstek istek, CancellationToken ct) => sevkiyat.KargoAsync(id, istek, ct);
 

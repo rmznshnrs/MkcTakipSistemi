@@ -2265,5 +2265,5 @@ label.btn { cursor: pointer; }
 .girdi--dosya { padding: 9px 12px; height: auto; }
 
 .not--hata { color: var(--hata); }
-.kur-getir { font-size: 12.5px; }
-.kur-getir:disabled { opacity: .6; cursor: default; }
+.soluk-satir td { color: var(--soluk); }
+.panel-arac .sekmeler { display: inline-flex; }

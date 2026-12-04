@@ -28,6 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UretimEmriParcasi> UretimEmriParcalari => Set<UretimEmriParcasi>();
     public DbSet<TakvimPlani> TakvimPlanlari => Set<TakvimPlani>();
     public DbSet<SiparisDosyasi> SiparisDosyalari => Set<SiparisDosyasi>();
+    public DbSet<HurdaGeriAlma> HurdaGeriAlmalari => Set<HurdaGeriAlma>();
 
     private const string IletisimSql = "CONCAT_WS(N' · ', NULLIF([Telefon], N''), NULLIF([Eposta], N''), NULLIF([Adres], N''))";
 
@@ -213,7 +214,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.No).HasMaxLength(20);
             e.HasIndex(x => x.No).IsUnique();
             e.Property(x => x.KargoFirmasi).HasMaxLength(100);
-            e.Property(x => x.IrsaliyeNo).HasMaxLength(100);
             e.Property(x => x.TakipNo).HasMaxLength(100);
             e.Property(x => x.Aciklama).HasMaxLength(500);
             e.HasIndex(x => x.Durum);
@@ -270,6 +270,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Aciklama).HasMaxLength(500);
             e.HasIndex(x => x.UretimId).IsUnique();
             e.HasOne(x => x.Uretim).WithOne(u => u.Hurda).HasForeignKey<UretimHurda>(x => x.UretimId);
+            e.HasOne(x => x.OlusturanKullanici).WithMany().HasForeignKey(x => x.OlusturanKullaniciId);
+        });
+
+        m.Entity<HurdaGeriAlma>(e =>
+        {
+            e.ToTable("HurdaGeriAlma", t => t.HasCheckConstraint("CK_HurdaGeriAlma_Aciklama", "LEN([Aciklama]) > 0"));
+            e.Property(x => x.HurdaAciklama).HasMaxLength(500);
+            e.Property(x => x.Aciklama).HasMaxLength(500);
+            e.HasIndex(x => x.UretimId);
+            e.HasOne(x => x.Uretim).WithMany(u => u.HurdaGeriAlmalari).HasForeignKey(x => x.UretimId);
+            e.HasOne(x => x.HurdaKullanici).WithMany().HasForeignKey(x => x.HurdaKullaniciId);
             e.HasOne(x => x.OlusturanKullanici).WithMany().HasForeignKey(x => x.OlusturanKullaniciId);
         });
 

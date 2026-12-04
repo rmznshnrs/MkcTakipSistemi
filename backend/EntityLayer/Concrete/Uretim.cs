@@ -22,4 +22,5 @@ public class Uretim : IDenetimli
     public UretimHurda? Hurda { get; set; }
     public List<SatisIade> Iadeler { get; set; } = [];
     public List<UrunGeriCagirma> GeriCagirmalar { get; set; } = [];
+    public List<HurdaGeriAlma> HurdaGeriAlmalari { get; set; } = [];
 }

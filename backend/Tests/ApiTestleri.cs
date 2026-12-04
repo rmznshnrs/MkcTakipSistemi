@@ -94,7 +94,7 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
         { "GET", "/api/tedarikciler" }, { "GET", "/api/musteriler" }, { "GET", "/api/kurlar" }, { "POST", "/api/musteriler" }, { "PUT", "/api/musteriler/1" },
         { "POST", "/api/tedarikciler" }, { "PUT", "/api/tedarikciler/1" }, { "POST", "/api/satis/1/iade" }, { "GET", "/api/islemler" },
         { "GET", "/api/stok" }, { "POST", "/api/stok/giris" }, { "POST", "/api/stok/duzeltme" },
-        { "GET", "/api/uretim/onizleme?urunId=1&adet=1" }, { "GET", "/api/uretim/sira" }, { "POST", "/api/uretim/sira" }, { "POST", "/api/uretim/sira/1/uret" }, { "GET", "/api/uretim/gecmis" }, { "POST", "/api/uretim/hurda" },
+        { "GET", "/api/uretim/onizleme?urunId=1&adet=1" }, { "GET", "/api/uretim/sira" }, { "POST", "/api/uretim/sira" }, { "POST", "/api/uretim/sira/1/uret" }, { "GET", "/api/uretim/gecmis" }, { "POST", "/api/uretim/hurda" }, { "GET", "/api/uretim/hurda" }, { "POST", "/api/uretim/hurda/1/geri-al" },
         { "GET", "/api/satis/kontrol?seriNo=SN-IP-003" }, { "POST", "/api/satis/uyarilar" }, { "POST", "/api/satis" }, { "GET", "/api/satis/gecmis" },
         { "GET", "/api/izleme/lot/L-D-2601" }, { "GET", "/api/izleme/seri/SN-IP-001" }, { "GET", "/api/izleme/ara?q=L" },
         { "GET", "/api/izleme/hareketler" }, { "POST", "/api/izleme/lot/L-D-2601/sorun" },

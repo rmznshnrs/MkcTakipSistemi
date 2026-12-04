@@ -23,6 +23,58 @@ namespace DataAccessLayer.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("EntityLayer.Concrete.HurdaGeriAlma", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("HurdaAciklama")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("HurdaKullaniciId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("HurdaZamani")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("OlusturanKullaniciId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("OlusturmaZamani")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("UretimId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HurdaKullaniciId");
+
+                    b.HasIndex("OlusturanKullaniciId");
+
+                    b.HasIndex("UretimId");
+
+                    b.ToTable("HurdaGeriAlma", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_HurdaGeriAlma_Aciklama", "LEN([Aciklama]) > 0");
+                        });
+                });
+
             modelBuilder.Entity("EntityLayer.Concrete.Kullanici", b =>
                 {
                     b.Property<int>("Id")
@@ -192,11 +244,6 @@ namespace DataAccessLayer.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("IrsaliyeNo")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("KargoFirmasi")
                         .IsRequired()
@@ -1075,6 +1122,33 @@ namespace DataAccessLayer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EntityLayer.Concrete.HurdaGeriAlma", b =>
+                {
+                    b.HasOne("EntityLayer.Concrete.Kullanici", "HurdaKullanici")
+                        .WithMany()
+                        .HasForeignKey("HurdaKullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EntityLayer.Concrete.Kullanici", "OlusturanKullanici")
+                        .WithMany()
+                        .HasForeignKey("OlusturanKullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EntityLayer.Concrete.Uretim", "Uretim")
+                        .WithMany("HurdaGeriAlmalari")
+                        .HasForeignKey("UretimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("HurdaKullanici");
+
+                    b.Navigation("OlusturanKullanici");
+
+                    b.Navigation("Uretim");
+                });
+
             modelBuilder.Entity("EntityLayer.Concrete.Satis", b =>
                 {
                     b.HasOne("EntityLayer.Concrete.Musteri", "Musteri")
@@ -1515,6 +1589,8 @@ namespace DataAccessLayer.Migrations
                     b.Navigation("GeriCagirmalar");
 
                     b.Navigation("Hurda");
+
+                    b.Navigation("HurdaGeriAlmalari");
 
                     b.Navigation("Iadeler");
 

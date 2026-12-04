@@ -13,4 +13,8 @@ public interface IUretimServisi
                                                     CancellationToken ct = default);
 
     Task<UretimHurdaSonucuDto> HurdayaAyirAsync(UretimHurdaIstek istek, int kullaniciId, CancellationToken ct = default);
+
+    Task<List<HurdaKaydiDto>> HurdalarAsync(string? arama = null, CancellationToken ct = default);
+
+    Task<HurdaKaydiDto> HurdaGeriAlAsync(int uretimId, HurdaGeriAlIstek istek, int kullaniciId, CancellationToken ct = default);
 }

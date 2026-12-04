@@ -9,6 +9,7 @@ import { useGecikmeli, useVeri } from "@/lib/kancalar";
 import StokGirisleri from "@/components/StokGirisleri";
 import MalGirisiFormu from "./MalGirisiFormu";
 import UrunStokTablosu from "./UrunStokTablosu";
+import HurdaListesi from "./HurdaListesi";
 import { useSiralama } from "@/lib/siralama";
 
 type Gorunum = "urun" | "parca";
@@ -25,6 +26,7 @@ export default function StokEkrani() {
   const parcaKod = params.get("parca") ?? "";
   const istenen = params.get("gorunum");
   const gorunum: Gorunum = istenen === "urun" ? "urun" : "parca";
+  const hurdaBolumu = gorunum === "urun" && params.get("bolum") === "hurda";
 
   const [arama, setArama] = useState(params.get("q") ?? "");
   const aranan = useGecikmeli(arama.trim());
@@ -69,7 +71,7 @@ export default function StokEkrani() {
           {GORUNUMLER.map((g) => (
             <Link
               key={g.deger}
-              href={adres({ gorunum: g.deger, bitenler: null })}
+              href={adres({ gorunum: g.deger, bitenler: null, bolum: null })}
               replace
               className={`sekme${gorunum === g.deger ? " sekme--aktif" : ""}`}
               aria-current={gorunum === g.deger ? "page" : undefined}
@@ -103,11 +105,21 @@ export default function StokEkrani() {
             </span>
           </div>
         )}
+        {gorunum === "urun" && (
+          <div className="panel-arac">
+            <nav className="sekmeler" aria-label="Ürün bölümü">
+              <Link href={adres({ bolum: null })} replace className={`sekme${hurdaBolumu ? "" : " sekme--aktif"}`}
+                aria-current={hurdaBolumu ? undefined : "page"}>Ürünler</Link>
+              <Link href={adres({ bolum: "hurda" })} replace className={`sekme${hurdaBolumu ? " sekme--aktif" : ""}`}
+                aria-current={hurdaBolumu ? "page" : undefined}>Kayıp / Hurda</Link>
+            </nav>
+          </div>
+        )}
         {hata && <div className="panel-ic"><div className="mesaj mesaj--error">{hata}</div></div>}
 
         <div className="tablo-kap">
           {gorunum === "urun" ? (
-            <UrunStokTablosu aranan={aranan} />
+            hurdaBolumu ? <HurdaListesi aranan={aranan} /> : <UrunStokTablosu aranan={aranan} />
           ) : (
             <ParcaTablosu
               gruplar={gruplar}

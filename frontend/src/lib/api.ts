@@ -88,6 +88,10 @@ export type HurdaTuru = "Hurda" | "Kayip";
 export interface HurdaBilgisi { tur: HurdaTuru; aciklama: string; zaman: string; kullaniciAd: string }
 export interface UretimHurdaIstek { seriNolar: string[]; tur: HurdaTuru; aciklama: string }
 export interface UretimHurdaSonucu { seriNolar: string[]; tur: HurdaTuru; aciklama: string }
+export interface HurdaKaydi {
+  uretimId: number; seriNo: string; urunId: number; urunKod: string; urunAd: string; tur: HurdaTuru; aciklama: string;
+  zaman: string; kullaniciAd: string; geriAlmaZamani: string | null; geriAlanAd: string | null; geriAlmaAciklama: string | null;
+}
 export const hurdaAdi = (t: HurdaTuru) => (t === "Kayip" ? "Kayıp" : "Hurda");
 export interface Satilabilir { uretimId: number; seriNo: string; urunAd: string; geriCagrilanLotlar: string[] }
 export interface SatisUyarisi { seriNo: string; lotlar: string[] }
@@ -154,12 +158,10 @@ export interface Sevkiyat {
   tarih: string; zaman: string | null; durum: SevkiyatDurumu; kargoFirmasi: string; takipNo: string; aciklama: string;
   kargoZamani: string | null; teslimZamani: string | null; olusturmaZamani: string; kullaniciAd: string;
   kalemler: { seriNo: string; urunAd: string }[]; iadeler: string[];
-  irsaliyeNo: string;
 }
 export interface SevkiyatIstek {
   siparisId: number; seriNolar: string[]; kargoFirmasi?: string; takipNo?: string; aciklama?: string; geriCagrilanOnayi?: boolean;
   sevkiyatNo?: string;
-  irsaliyeNo?: string;
 }
 
 export interface UretilebilirUyari {
@@ -380,6 +382,8 @@ export const uretim = {
   seriOnerisi: (urunId: number, adet: number) => al<string[]>("uretim/seri-onerisi", { urunId, adet }),
   gecmis: (arama?: string, urunId?: number) => al<UretimGecmisi[]>("uretim/gecmis", { arama, urunId }),
   hurda: (h: UretimHurdaIstek) => gonder<UretimHurdaSonucu>("uretim/hurda", h),
+  hurdalar: () => al<HurdaKaydi[]>("uretim/hurda"),
+  hurdaGeriAl: (uretimId: number, aciklama: string) => gonder<HurdaKaydi>(`uretim/hurda/${uretimId}/geri-al`, { aciklama }),
 };
 
 export const sira = {
@@ -415,7 +419,6 @@ export const sevkiyat = {
   kargo: (id: number, kargoFirmasi: string, takipNo: string, seriNolar?: string[], sevkiyatNo?: string) =>
     guncelle<Sevkiyat>(`sevkiyat/${id}/kargo`, { kargoFirmasi, takipNo, seriNolar, sevkiyatNo }),
   no: (id: number, no: string) => guncelle<Sevkiyat>(`sevkiyat/${id}/no`, { no }),
-  irsaliye: (id: number, no: string) => guncelle<Sevkiyat>(`sevkiyat/${id}/irsaliye`, { no }),
   teslim: (id: number) => gonder<Sevkiyat>(`sevkiyat/${id}/teslim`),
 };
 
