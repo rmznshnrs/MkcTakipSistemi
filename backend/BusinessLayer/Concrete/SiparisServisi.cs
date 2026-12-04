@@ -23,8 +23,56 @@ public class SiparisServisi(AppDbContext db) : ISiparisServisi
         return [.. liste.Select(Donustur)];
     }
 
-    public async Task<SiparisDto> GetirAsync(int id, CancellationToken ct = default) =>
-        Donustur(await Sorgu().SingleOrDefaultAsync(s => s.Id == id, ct) ?? throw new BulunamadiHatasi("Talep bulunamadı."));
+    public async Task<SiparisDto> GetirAsync(int id, CancellationToken ct = default)
+    {
+        var s = Donustur(await Sorgu().SingleOrDefaultAsync(s => s.Id == id, ct) ?? throw new BulunamadiHatasi("Talep bulunamadı."));
+        var dosyalar = await db.SiparisDosyalari.AsNoTracking().Where(d => d.SiparisId == id).OrderBy(d => d.Id)
+            .Select(d => new SiparisDosyasiDto(d.Id, d.Ad, d.Boyut, d.YuklemeZamani, d.YukleyenKullanici!.Ad + " " + d.YukleyenKullanici.Soyad))
+            .ToListAsync(ct);
+        return s with { Dosyalar = dosyalar };
+    }
+
+    public const long EnBuyukDosya = 10 * 1024 * 1024;
+
+    public async Task<SiparisDto> DosyaYukleAsync(int siparisId, string ad, string icerikTuru, byte[] icerik, int kullaniciId,
+                                            CancellationToken ct = default)
+    {
+        ad = Path.GetFileName((ad ?? "").Trim());
+        if (ad.Length == 0 || icerik.Length == 0)
+            throw new IsKuraliHatasi("Dosya seçin.");
+        if (icerik.LongLength > EnBuyukDosya)
+            throw new IsKuraliHatasi("Dosya en fazla 10 MB olabilir.");
+        if (ad.Length > 255)
+            ad = ad[^255..];
+        icerikTuru = string.IsNullOrWhiteSpace(icerikTuru) || icerikTuru.Length > 100 ? "application/octet-stream" : icerikTuru.Trim();
+        await Islem.CalistirAsync(db, async () =>
+        {
+            var kullanici = await Kullanicilar.GetirAsync(db, kullaniciId, ct);
+            if (!await db.Siparisler.AnyAsync(s => s.Id == siparisId, ct))
+                throw new BulunamadiHatasi("Talep bulunamadı.");
+            db.SiparisDosyalari.Add(new SiparisDosyasi
+            {
+                SiparisId = siparisId, Ad = ad, IcerikTuru = icerikTuru, Boyut = icerik.LongLength, Icerik = icerik,
+                YuklemeZamani = Zaman.Simdi(), YukleyenKullanici = kullanici,
+            });
+            await db.SaveChangesAsync(ct);
+            return 0;
+        }, ct);
+        return await GetirAsync(siparisId, ct);
+    }
+
+    public async Task<DosyaIcerigiDto> DosyaGetirAsync(int siparisId, int dosyaId, CancellationToken ct = default) =>
+        await db.SiparisDosyalari.AsNoTracking().Where(d => d.Id == dosyaId && d.SiparisId == siparisId)
+            .Select(d => new DosyaIcerigiDto(d.Ad, d.IcerikTuru, d.Icerik)).SingleOrDefaultAsync(ct)
+        ?? throw new BulunamadiHatasi("Dosya bulunamadı.");
+
+    public async Task<SiparisDto> DosyaSilAsync(int siparisId, int dosyaId, CancellationToken ct = default)
+    {
+        var silinen = await db.SiparisDosyalari.Where(d => d.Id == dosyaId && d.SiparisId == siparisId).ExecuteDeleteAsync(ct);
+        if (silinen == 0)
+            throw new BulunamadiHatasi("Dosya bulunamadı.");
+        return await GetirAsync(siparisId, ct);
+    }
 
     public async Task<List<SiparisUrunuDto>> UrunlerAsync(int id, CancellationToken ct = default)
     {

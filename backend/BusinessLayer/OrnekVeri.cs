@@ -69,8 +69,8 @@ public class OrnekVeri(AppDbContext db, IUretimServisi uretimServisi, ISatisServ
 
     private static readonly (string Musteri, DateOnly Tarih, string[] Seriler)[] Satislar =
     [
-        ("Atlas Otomasyon", new(2026, 5, 12), ["SN-IP-0001", "SN-IP-0002"]),
-        ("Beta Enerji", new(2026, 5, 20), ["SN-RK-0001"]),
+        ("Atlas Otomasyon", new(2026, 5, 12), ["SN-IP-001", "SN-IP-002"]),
+        ("Beta Enerji", new(2026, 5, 20), ["SN-RK-001"]),
     ];
 
     public async Task<Sonuc> YukleAsync(string? adminSifre, bool sifirla, CancellationToken ct = default)

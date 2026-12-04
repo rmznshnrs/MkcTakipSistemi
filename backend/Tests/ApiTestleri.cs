@@ -91,12 +91,12 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
         { "GET", "/api/kullanicilar" }, { "POST", "/api/kullanicilar" }, { "PUT", "/api/kullanicilar/1" },
         { "GET", "/api/parcalar" }, { "GET", "/api/parcalar/bul?metin=LED" }, { "POST", "/api/parcalar" }, { "PUT", "/api/parcalar/1" },
         { "GET", "/api/urunler" }, { "GET", "/api/urunler/1" }, { "POST", "/api/urunler" }, { "PUT", "/api/urunler/1" }, { "PUT", "/api/urunler/1/agac" },
-        { "GET", "/api/tedarikciler" }, { "GET", "/api/musteriler" }, { "POST", "/api/musteriler" }, { "PUT", "/api/musteriler/1" },
+        { "GET", "/api/tedarikciler" }, { "GET", "/api/musteriler" }, { "GET", "/api/kurlar" }, { "POST", "/api/musteriler" }, { "PUT", "/api/musteriler/1" },
         { "POST", "/api/tedarikciler" }, { "PUT", "/api/tedarikciler/1" }, { "POST", "/api/satis/1/iade" }, { "GET", "/api/islemler" },
         { "GET", "/api/stok" }, { "POST", "/api/stok/giris" }, { "POST", "/api/stok/duzeltme" },
         { "GET", "/api/uretim/onizleme?urunId=1&adet=1" }, { "GET", "/api/uretim/sira" }, { "POST", "/api/uretim/sira" }, { "POST", "/api/uretim/sira/1/uret" }, { "GET", "/api/uretim/gecmis" }, { "POST", "/api/uretim/hurda" },
-        { "GET", "/api/satis/kontrol?seriNo=SN-IP-0003" }, { "POST", "/api/satis/uyarilar" }, { "POST", "/api/satis" }, { "GET", "/api/satis/gecmis" },
-        { "GET", "/api/izleme/lot/L-D-2601" }, { "GET", "/api/izleme/seri/SN-IP-0001" }, { "GET", "/api/izleme/ara?q=L" },
+        { "GET", "/api/satis/kontrol?seriNo=SN-IP-003" }, { "POST", "/api/satis/uyarilar" }, { "POST", "/api/satis" }, { "GET", "/api/satis/gecmis" },
+        { "GET", "/api/izleme/lot/L-D-2601" }, { "GET", "/api/izleme/seri/SN-IP-001" }, { "GET", "/api/izleme/ara?q=L" },
         { "GET", "/api/izleme/hareketler" }, { "POST", "/api/izleme/lot/L-D-2601/sorun" },
         { "GET", "/api/geri-cagirma" }, { "POST", "/api/geri-cagirma" }, { "POST", "/api/geri-cagirma/1/geri-al" }, { "POST", "/api/geri-cagirma/1/satisa-ac" },
         { "GET", "/api/siparis" }, { "POST", "/api/siparis" }, { "GET", "/api/sevkiyat" }, { "GET", "/api/ozet" }, { "GET", "/api/ozet/excel?ay=1" }, { "POST", "/api/ozet/takvim/plan" }, { "GET", "/api/ozet/takvim?baslangic=2026-11-01&bitis=2026-11-30" }, { "POST", "/api/sevkiyat" }, { "POST", "/api/sevkiyat/1/teslim" }, { "GET", "/api/siparis/hazir?urunId=1" },
@@ -186,8 +186,8 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await depo.GetAsync("/api/kullanicilar")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await depo.PostAsJsonAsync("/api/kullanicilar", new KullaniciOlusturIstek("A", "B", "x", "sifre-12345"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await depo.GetAsync("/api/islemler")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await depo.PostAsJsonAsync("/api/uretim/hurda", new UretimHurdaIstek(["SN-IP-0003"], "Hurda", "x"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await depo.PostAsJsonAsync("/api/satis/1/iade", new SatisIadeIstek(["SN-IP-0001"], "x"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await depo.PostAsJsonAsync("/api/uretim/hurda", new UretimHurdaIstek(["SN-IP-003"], "Hurda", "x"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await depo.PostAsJsonAsync("/api/satis/1/iade", new SatisIadeIstek(["SN-IP-001"], "x"))).StatusCode);
         await using var db = vt.YeniContext();
         Assert.False(await db.StokLotlari.Where(l => l.Id == lotId).Select(l => l.GeriCagrildi).SingleAsync());
         Assert.False(await db.StokDuzeltmeleri.AnyAsync());
@@ -254,7 +254,7 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
         y = await SiradanUret(depo, urunId, 1);
         Assert.Equal(HttpStatusCode.OK, y.StatusCode);
         var seri = (await y.Content.ReadFromJsonAsync<UretimSonucuDto>())!.SeriNolar.Single();
-        Assert.Equal("SN-IP-0007", seri);
+        Assert.Equal("SN-IP-007", seri);
 
         y = await depo.PostAsJsonAsync("/api/satis", new SatisIstek("Atlas Otomasyon", [seri]));
         Assert.Equal(HttpStatusCode.Created, y.StatusCode);
@@ -280,7 +280,7 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
         var urunId = (await c.GetFromJsonAsync<List<UrunListeDto>>("/api/urunler"))!.Single(u => u.Kod == "IP").Id;
         var o = (await c.GetFromJsonAsync<UretimOnizlemeDto>($"/api/uretim/onizleme?urunId={urunId}&adet=50"))!;
         Assert.False(o.Yeterli);
-        Assert.Equal(["SN-IP-0007", "SN-IP-0056"], new[] { o.SeriNolar[0], o.SeriNolar[^1] });
+        Assert.Equal(["SN-IP-007", "SN-IP-056"], new[] { o.SeriNolar[0], o.SeriNolar[^1] });
 
         var y = await c.PostAsJsonAsync("/api/uretim/sira", new UretimEmriIstek(urunId, 50));
         Assert.Equal(HttpStatusCode.Conflict, y.StatusCode);
@@ -295,13 +295,13 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
     [Fact]
     public async Task Hatali_lot_secilen_urunleri_geri_cagirir_ve_satisi_engeller()
     {
-        var y = await (await Admin()).PostAsJsonAsync("/api/izleme/lot/L-D-2601/sorun", new LotSorunIstek(true, false, "Kısa devre", ["SN-IP-0003"]));
+        var y = await (await Admin()).PostAsJsonAsync("/api/izleme/lot/L-D-2601/sorun", new LotSorunIstek(true, false, "Kısa devre", ["SN-IP-003"]));
         var sonuc = (await y.Content.ReadFromJsonAsync<LotSorunSonucuDto>())!;
         Assert.True(sonuc.Lot.Sorunlu && sonuc.Lot.UretimeKapali);
-        Assert.Contains("SN-IP-0003", sonuc.GeriCagrilanSeriNolar);
+        Assert.Contains("SN-IP-003", sonuc.GeriCagrilanSeriNolar);
 
         var c = await Depo();
-        y = await c.GetAsync("/api/satis/kontrol?seriNo=sn-ip-0003");
+        y = await c.GetAsync("/api/satis/kontrol?seriNo=sn-ip-003");
         Assert.Equal(HttpStatusCode.BadRequest, y.StatusCode);
         Assert.Contains("Geri çağrılmış", (await Problem(y)).GetProperty("detail").GetString());
         var liste = (await c.GetFromJsonAsync<List<GeriCagirmaDto>>("/api/geri-cagirma?acik=true"))!;
@@ -312,7 +312,7 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
     public async Task Satilmis_seri_400_bilinmeyenler_404()
     {
         var c = await Depo();
-        var y = await c.PostAsJsonAsync("/api/satis", new SatisIstek("Beta Enerji", ["SN-IP-0001"]));
+        var y = await c.PostAsJsonAsync("/api/satis", new SatisIstek("Beta Enerji", ["SN-IP-001"]));
         Assert.Equal(HttpStatusCode.BadRequest, y.StatusCode);
         Assert.Contains("daha önce satılmış: Atlas Otomasyon", (await Problem(y)).GetProperty("detail").GetString());
 
@@ -339,15 +339,15 @@ public class ApiTestleri(TestVeritabani vt) : IAsyncLifetime
 
         await c.PostAsJsonAsync("/api/stok/giris", new MalGirisiIstek(kasa.Id, "Yeni Kasa A.Ş.", "L-KASA-1", 5, new(2026, 9, 1)));
         y = await SiradanUret(c, urun.Id, 2);
-        Assert.Equal(["SN-KT-0001", "SN-KT-0002"], (await y.Content.ReadFromJsonAsync<UretimSonucuDto>())!.SeriNolar);
-        await c.PostAsJsonAsync("/api/satis", new SatisIstek("Gama Ltd", ["sn-kt-0001"]));
+        Assert.Equal(["SN-KT-001", "SN-KT-002"], (await y.Content.ReadFromJsonAsync<UretimSonucuDto>())!.SeriNolar);
+        await c.PostAsJsonAsync("/api/satis", new SatisIstek("Gama Ltd", ["sn-kt-001"]));
 
         var ara = (await c.GetFromJsonAsync<NumaraAramaDto>("/api/izleme/ara?q=l-kasa-1"))!;
         Assert.Equal(("lot", "L-KASA-1"), (ara.Tur, ara.Deger));
         var lot = (await c.GetFromJsonAsync<LotIzDto>("/api/izleme/lot/L-KASA-1"))!;
-        Assert.Equal(["SN-KT-0001", "SN-KT-0002"], lot.Uretimler.Select(u => u.SeriNo));
+        Assert.Equal(["SN-KT-001", "SN-KT-002"], lot.Uretimler.Select(u => u.SeriNo));
         Assert.Equal("Gama Ltd", Assert.Single(lot.Musteriler).Ad);
-        var seri = (await c.GetFromJsonAsync<SeriIzDto>("/api/izleme/seri/SN-KT-0002"))!;
+        var seri = (await c.GetFromJsonAsync<SeriIzDto>("/api/izleme/seri/SN-KT-002"))!;
         Assert.Null(seri.Satis);
         Assert.Equal(("D-1N4007", 2), (seri.Parcalar[0].Parca.Kod, seri.Parcalar[0].Adet));
         Assert.Equal("satis", (await c.GetFromJsonAsync<List<HareketDto>>("/api/izleme/hareketler"))![0].Tur);

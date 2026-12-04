@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { UrunDetay } from "@/lib/api";
+import { para, sayiMetni } from "@/lib/bicim";
 
 export default function UrunBilgisi({ urun, uretimSayisi }: { urun: UrunDetay; uretimSayisi?: number }) {
   return (
@@ -13,6 +14,10 @@ export default function UrunBilgisi({ urun, uretimSayisi }: { urun: UrunDetay; u
         <div><dt>Ürün kodu</dt><dd className="mono">{urun.kod}</dd></div>
         {uretimSayisi !== undefined && <div><dt>Üretilen</dt><dd>{uretimSayisi} adet</dd></div>}
         <div><dt>Parça çeşidi</dt><dd>{urun.agac.length}</dd></div>
+        {urun.musteriUrunKodu && <div><dt>Müşteri ürün kodu</dt><dd className="mono">{urun.musteriUrunKodu}</dd></div>}
+        {urun.satisFiyati != null && <div><dt>Satış fiyatı</dt><dd>{para(urun.satisFiyati, urun.paraBirimi)}</dd></div>}
+        {urun.paraBirimi !== "TRY" && urun.kur != null && <div><dt>Kur</dt><dd>1 {urun.paraBirimi} = {sayiMetni(urun.kur)} TL</dd></div>}
+        {urun.kdvOrani != null && <div><dt>KDV oranı</dt><dd>%{sayiMetni(urun.kdvOrani)}</dd></div>}
       </dl>
       {urun.aciklama && <p className="urun-aciklama">{urun.aciklama}</p>}
 

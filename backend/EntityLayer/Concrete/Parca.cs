@@ -6,6 +6,7 @@ public class Parca
     public required string Kod { get; set; }
     public required string Ad { get; set; }
     public int MinStok { get; set; }
+    public string Kutu { get; set; } = "";
     public string Aciklama { get; set; } = "";
     public bool Aktif { get; set; } = true;
 

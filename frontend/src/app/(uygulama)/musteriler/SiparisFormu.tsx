@@ -1,6 +1,7 @@
 "use client";
 
 import GeriIleri from "@/components/GeriIleri";
+import { EN_BUYUK_DOSYA } from "./SiparisDosyalari";
 import { useRouter } from "next/navigation";
 import { Fragment, useState, type FormEvent } from "react";
 import Mesaj, { type MesajBilgisi } from "@/components/Mesaj";
@@ -33,6 +34,7 @@ export default function SiparisFormu({ musteriId }: { musteriId: number }) {
   const [istenen, setIstenen] = useState("");
   const [aciklama, setAciklama] = useState("");
   const [siparisNo, setSiparisNo] = useState("");
+  const [dosyalar, setDosyalar] = useState<File[]>([]);
   const [mesaj, setMesaj] = useState<MesajBilgisi | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
 
@@ -75,6 +77,13 @@ export default function SiparisFormu({ musteriId }: { musteriId: number }) {
         siparisNo: siparisNo.trim(),
       });
       const uyarilar: string[] = [];
+      for (const d of dosyalar) {
+        try {
+          await siparisler.dosyaYukle(s.id, d);
+        } catch (err) {
+          uyarilar.push(`${d.name}: ${err instanceof ApiHatasi ? err.message : "yüklenemedi"}`);
+        }
+      }
       for (const k of s.kalemler.filter((x) => x.eksik > 0)) {
         try {
           await sira.ekle({ urunId: k.urunId, siparisKalemiId: k.id, planlananTarih: istenen || bugun() });
@@ -102,6 +111,20 @@ export default function SiparisFormu({ musteriId }: { musteriId: number }) {
             <label htmlFor="sip-no">Sipariş No</label>
             <input id="sip-no" className="girdi girdi--mono" maxLength={50} value={siparisNo} onChange={(e) => setSiparisNo(e.target.value)} />
             <NumaraUyarisi tur="siparis" deger={siparisNo} />
+          </div>
+          <div className="alan">
+            <label htmlFor="sip-dosya">Sipariş Dosyası</label>
+            <input id="sip-dosya" type="file" multiple className="girdi girdi--dosya"
+              onChange={(e) => {
+                const secilen = [...(e.target.files ?? [])];
+                const buyuk = secilen.find((d) => d.size > EN_BUYUK_DOSYA);
+                if (buyuk) {
+                  setMesaj({ tur: "error", metin: `${buyuk.name} 10 MB'tan büyük.` });
+                  e.target.value = "";
+                  return setDosyalar([]);
+                }
+                setDosyalar(secilen);
+              }} />
           </div>
           <div className="alan">
             <label htmlFor="sip-istenen">İstenen Teslim Tarihi</label>

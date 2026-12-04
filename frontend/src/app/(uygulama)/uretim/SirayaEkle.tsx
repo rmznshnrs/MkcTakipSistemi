@@ -7,6 +7,7 @@ import { ApiHatasi, sira, uretim, urunler } from "@/lib/api";
 import { bugun } from "@/lib/bicim";
 import { useGecikmeli, useVeri } from "@/lib/kancalar";
 import SayiGirdi from "@/components/SayiGirdi";
+import TarihListesi, { tarihleriBoyutla } from "@/components/TarihListesi";
 
 const EN_COK = 999;
 
@@ -30,7 +31,8 @@ export default function SirayaEkle() {
     [urunId, adet],
   );
 
-  const [planlanan, setPlanlanan] = useState(bugun);
+  const [tarihMetinleri, setTarihler] = useState<string[]>([bugun()]);
+  const tarihler = tarihleriBoyutla(tarihMetinleri, adet, bugun());
   const [aciklama, setAciklama] = useState("");
   const [kayitHatasi, setKayitHatasi] = useState("");
   const [bekliyor, setBekliyor] = useState(false);
@@ -44,7 +46,9 @@ export default function SirayaEkle() {
     setBekliyor(true);
     setKayitHatasi("");
     try {
-      const e = await sira.ekle({ urunId: onizleme.urunId, adet: onizleme.adet, planlananTarih: planlanan, aciklama: aciklama.trim() });
+      const e = await sira.ekle({
+        urunId: onizleme.urunId, adet: onizleme.adet, tarihler: tarihleriBoyutla(tarihler, onizleme.adet).map((t) => t || null), aciklama: aciklama.trim(),
+      });
       router.push(`/uretim?eklendi=${e.id}`);
     } catch (err) {
       setKayitHatasi(err instanceof ApiHatasi ? eksikMetni(err) : "Sıraya eklenemedi.");
@@ -104,11 +108,8 @@ export default function SirayaEkle() {
               </div>
             </div>
 
+            <TarihListesi on="sira-tarih" tarihler={tarihler} setTarihler={setTarihler} />
             <div className="izgara-2">
-              <div className="alan">
-                <label htmlFor="sira-tarih">Planlanan Gün</label>
-                <input id="sira-tarih" type="date" className="girdi" value={planlanan} onChange={(e) => setPlanlanan(e.target.value)} />
-              </div>
               <div className="alan">
                 <label htmlFor="sira-aciklama">Açıklama</label>
                 <input id="sira-aciklama" className="girdi" maxLength={500} value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
@@ -188,7 +189,7 @@ export default function SirayaEkle() {
                   <span />
                   <div className="kaydet-grup">
                     {!guncel.yeterli && <span className="uyari-not">Eksik parça var</span>}
-                    <button type="button" className="btn" disabled={!guncel.yeterli || bekliyor || !planlanan} onClick={kaydet}>
+                    <button type="button" className="btn" disabled={!guncel.yeterli || bekliyor} onClick={kaydet}>
                       {bekliyor ? "Ekleniyor…" : "Sıraya ekle"}
                     </button>
                   </div>

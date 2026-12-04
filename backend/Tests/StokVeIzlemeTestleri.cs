@@ -187,8 +187,8 @@ public class IzlemeYardimciTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         await Uretim.UretAsync(Urun.Id, 2, Kullanici.Id);
         Assert.Equal(new NumaraAramaDto("lot", "L-D-ESKI", []).ToString(), (await Izleme.NumaraAraAsync(" l-d-eski ")).ToString());
-        var s = await Izleme.NumaraAraAsync("sn-ip-0002");
-        Assert.Equal(("seri", "SN-IP-0002"), (s.Tur, s.Deger));
+        var s = await Izleme.NumaraAraAsync("sn-ip-002");
+        Assert.Equal(("seri", "SN-IP-002"), (s.Tur, s.Deger));
         s = await Izleme.NumaraAraAsync("led");
         Assert.Equal(("parca", "LED"), (s.Tur, s.Deger));
     }
@@ -200,7 +200,7 @@ public class IzlemeYardimciTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         Assert.Equal("L-D-ESKI", (await Izleme.NumaraAraAsync("ESKI")).Deger);
         var s = await Izleme.NumaraAraAsync("SN-IP");
         Assert.Null(s.Tur);
-        Assert.Equal([("seri", "SN-IP-0001"), ("seri", "SN-IP-0002")], s.Adaylar.Select(a => (a.Tur, a.Deger)));
+        Assert.Equal([("seri", "SN-IP-001"), ("seri", "SN-IP-002")], s.Adaylar.Select(a => (a.Tur, a.Deger)));
         Assert.Equal([("lot", "L-D-ESKI"), ("lot", "L-D-GERI"), ("lot", "L-D-YENI")],
                      (await Izleme.NumaraAraAsync("L-D")).Adaylar.Select(a => (a.Tur, a.Deger)));
     }
@@ -217,12 +217,12 @@ public class IzlemeYardimciTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Son_hareketler_giris_uretim_satis_yeniden_eskiye()
     {
         await Uretim.UretAsync(Urun.Id, 3, Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001", "SN-IP-0002"]), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001", "SN-IP-002"]), Kullanici.Id);
         var h = await Izleme.SonHareketlerAsync(20);
         Assert.Equal(["satis", "uretim"], h.Take(2).Select(x => x.Tur));
-        Assert.Equal("SN-IP-0001 … SN-IP-0002", h[0].Numara);
+        Assert.Equal("SN-IP-001 … SN-IP-002", h[0].Numara);
         Assert.Contains("Atlas", h[0].Aciklama);
-        Assert.Equal(("İndikatör Paneli · 3 adet", "SN-IP-0001 … SN-IP-0003", "seri"),
+        Assert.Equal(("İndikatör Paneli · 3 adet", "SN-IP-001 … SN-IP-003", "seri"),
                      (h[1].Aciklama, h[1].Numara, h[1].NumaraTuru));
         Assert.Equal(4, h.Count(x => x.Tur == "giris"));
     }

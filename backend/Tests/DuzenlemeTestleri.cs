@@ -60,7 +60,7 @@ public class SatisZamaniTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
         var once = Zaman.Simdi();
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"]), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"]), Kullanici.Id);
         var s = (await Satis.SatisGecmisiAsync()).Single();
         Assert.NotNull(s.Zaman);
         Assert.True(s.Zaman >= once.AddSeconds(-1));
@@ -72,13 +72,13 @@ public class SatisZamaniTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         await Uretim.UretAsync(Urun.Id, 2, Kullanici.Id);
         var an = new DateTimeOffset(2026, 10, 29, 14, 35, 0, TimeSpan.FromHours(3));
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"], Zaman: an), Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0002"], new(2026, 5, 1)), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"], Zaman: an), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-002"], new(2026, 5, 1)), Kullanici.Id);
 
         var gecmis = await Satis.SatisGecmisiAsync();
-        var saatli = gecmis.Single(g => g.SeriNolar.Contains("SN-IP-0001"));
+        var saatli = gecmis.Single(g => g.SeriNolar.Contains("SN-IP-001"));
         Assert.Equal((new DateOnly(2026, 10, 29), (DateTimeOffset?)an), (saatli.Tarih, saatli.Zaman));
-        var saatsiz = gecmis.Single(g => g.SeriNolar.Contains("SN-IP-0002"));
+        var saatsiz = gecmis.Single(g => g.SeriNolar.Contains("SN-IP-002"));
         Assert.Equal((new DateOnly(2026, 5, 1), (DateTimeOffset?)null), (saatsiz.Tarih, saatsiz.Zaman));
     }
 }
@@ -94,9 +94,9 @@ public class GeriCagirmaAkisiTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Musteriye_bilgi_verildi_isaretlenir()
     {
         await Uretim.UretAsync(Urun.Id, 2, Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"]), Kullanici.Id);
-        var musteride = await Cagir("SN-IP-0001");
-        var depoda = await Cagir("SN-IP-0002");
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"]), Kullanici.Id);
+        var musteride = await Cagir("SN-IP-001");
+        var depoda = await Cagir("SN-IP-002");
 
         await Assert.ThrowsAsync<YetkiHatasi>(() => Geri.BilgiVerildiAsync(musteride, Kullanici.Id));
         var g = await Geri.BilgiVerildiAsync(musteride, Admin.Id);
@@ -110,15 +110,15 @@ public class GeriCagirmaAkisiTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Musterideki_urun_hurdaya_ayrilinca_once_iade_alinir()
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"]), Kullanici.Id);
-        var id = await Cagir("SN-IP-0001");
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"]), Kullanici.Id);
+        var id = await Cagir("SN-IP-001");
 
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Geri.HurdayaAyirAsync(id, new(" "), Admin.Id));
         var g = await Geri.HurdayaAyirAsync(id, new("Onarılamaz"), Admin.Id);
         Assert.Equal(("hurda", "Atlas"), (g.Durum, g.MusteriAd));
         Assert.Empty(await Geri.ListeAsync(acik: true));
         var satis = (await Satis.SatisGecmisiAsync()).Single();
-        Assert.Equal(["SN-IP-0001"], satis.IadeEdilenler);
+        Assert.Equal(["SN-IP-001"], satis.IadeEdilenler);
         Assert.Equal("Onarılamaz", (await Db.UretimHurdalari.SingleAsync()).Aciklama);
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Geri.HurdayaAyirAsync(id, new("tekrar"), Admin.Id));
     }
@@ -127,7 +127,7 @@ public class GeriCagirmaAkisiTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Depodaki_urun_hurdaya_ayrilir()
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        var id = await Cagir("SN-IP-0001");
+        var id = await Cagir("SN-IP-001");
         Assert.Equal("hurda", (await Geri.HurdayaAyirAsync(id, new("Kırık"), Admin.Id)).Durum);
         Assert.Empty(await Db.SatisIadeleri.ToListAsync());
     }

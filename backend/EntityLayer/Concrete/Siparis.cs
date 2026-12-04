@@ -19,6 +19,7 @@ public class Siparis : IDenetimli
 
     public List<SiparisKalemi> Kalemler { get; set; } = [];
     public List<Satis> Sevkiyatlar { get; set; } = [];
+    public List<SiparisDosyasi> Dosyalar { get; set; } = [];
 }
 
 public class SiparisKalemi

@@ -12,9 +12,11 @@ import { bugun, tarih, tarihSaat } from "@/lib/bicim";
 import { useVeri } from "@/lib/kancalar";
 import { durumRozeti } from "./MusteriSiparisleri";
 import SiparisUrunleri from "./SiparisUrunleri";
+import SiparisDosyalari from "./SiparisDosyalari";
 import { sevkiyatAdresi, sevkiyatRozeti, urunOzeti } from "../sevkiyat/ortak";
 import { SiparisNoBilgisi } from "../sevkiyat/SevkiyatDetay";
 import SayiGirdi from "@/components/SayiGirdi";
+import TarihListesi, { tarihleriBoyutla } from "@/components/TarihListesi";
 
 export default function SiparisDetay({ id }: { id: number }) {
   const params = useSearchParams();
@@ -68,6 +70,7 @@ export default function SiparisDetay({ id }: { id: number }) {
             <strong>Ürünler ve Teslimat</strong>
             <SiparisUrunleri key={s.kalemler.map((k) => k.ayrilanlar.length + k.uretimde).join()} siparisId={s.id} />
           </div>
+          <SiparisDosyalari siparis={s} degisti={yenile} />
           <Sevkiyatlar siparis={s} />
           {s.kalemler.map((k) => (
             <KalemKutusu key={k.id} siparis={s} kalem={k} calistir={calistir} />
@@ -125,8 +128,8 @@ function KalemKutusu({ siparis, kalem: k, calistir }: {
         <SirayaEkle
           kalem={k}
           ilkGun={siparis.istenenTarih && siparis.istenenTarih > bugun() ? siparis.istenenTarih : bugun()}
-          ekle={(adet, gun) => calistir(() => sira.ekle({ urunId: k.urunId, siparisKalemiId: k.id, adet, planlananTarih: gun }),
-            `${adet} adet ${k.urunAd} ${tarih(gun)} gününe üretim sırasına eklendi.`)}
+          ekle={(adet, gunler) => calistir(() => sira.ekle({ urunId: k.urunId, siparisKalemiId: k.id, adet, tarihler: gunler.map((g) => g || null) }),
+            `${adet} adet ${k.urunAd} üretim sırasına eklendi.`)}
         />
       )}
       {ayir && (
@@ -180,27 +183,27 @@ function Sevkiyatlar({ siparis: s }: { siparis: Siparis }) {
 function SirayaEkle({ kalem: k, ilkGun, ekle }: {
   kalem: SiparisKalemi;
   ilkGun: string;
-  ekle: (adet: number, gun: string) => Promise<void>;
+  ekle: (adet: number, gunler: string[]) => Promise<void>;
 }) {
   const [adet, setAdet] = useState(String(k.eksik));
-  const [gun, setGun] = useState(ilkGun);
+  const [gunMetinleri, setGunler] = useState<string[]>([ilkGun]);
   const [bekliyor, setBekliyor] = useState(false);
   const n = Math.floor(Number(adet));
-  const gecerli = n >= 1 && n <= k.eksik && !!gun;
+  const gecerli = n >= 1 && n <= k.eksik;
+  const gunler = tarihleriBoyutla(gunMetinleri, gecerli ? n : 0, ilkGun);
   return (
+    <div className="form-dikey">
     <div className="satir-ekle satir-ekle--alt">
       <div className="alan">
         <label htmlFor={`sira-adet-${k.id}`}>Sıraya Eklenecek Adet (eksik {k.eksik})</label>
         <SayiGirdi id={`sira-adet-${k.id}`} min={1} max={k.eksik} kucuk value={adet} onChange={setAdet} />
       </div>
-      <div className="alan">
-        <label htmlFor={`sira-gun-${k.id}`}>Planlanan Gün</label>
-        <input id={`sira-gun-${k.id}`} type="date" className="girdi girdi--kucuk" value={gun} onChange={(e) => setGun(e.target.value)} />
-      </div>
       <button type="button" className="btn btn--kucuk" disabled={!gecerli || bekliyor}
-        onClick={async () => { setBekliyor(true); await ekle(n, gun); setBekliyor(false); setAdet(String(Math.max(0, k.eksik - n))); }}>
+        onClick={async () => { setBekliyor(true); await ekle(n, gunler); setBekliyor(false); setAdet(String(Math.max(0, k.eksik - n))); }}>
         Sıraya Ekle
       </button>
+    </div>
+    <TarihListesi on={`sira-gun-${k.id}`} tarihler={gunler} setTarihler={setGunler} />
     </div>
   );
 }

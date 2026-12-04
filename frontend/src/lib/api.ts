@@ -12,6 +12,7 @@ export interface Lot {
   sorunlu: boolean; sorunAciklama: string;
   girisZamani: string; sirada: boolean;
   tedarikciLotNo: string;
+  birimMaliyet: number | null; paraBirimi: ParaBirimi; kur: number | null;
 }
 
 export interface SatisBilgisi { satisId: number; tarih: string; musteriId: number; musteriAd: string; musteriIletisim: string }
@@ -24,6 +25,7 @@ export interface ParcaStok {
   minAltinda: boolean;
   aciklama: string;
   aktif: boolean; silinebilir: boolean;
+  kutu: string;
 }
 
 export interface StokGrubu { parca: ParcaStok; lotlar: Lot[]; siradaki: Lot | null }
@@ -31,6 +33,7 @@ export interface StokGrubu { parca: ParcaStok; lotlar: Lot[]; siradaki: Lot | nu
 export interface MalGirisiIstek {
   parcaId: number; tedarikciAdi: string; adet: number; siparisTarihi: string; siparisNo?: string;
   lotNo?: string; tedarikciLotNo?: string;
+  birimMaliyet?: number | null; paraBirimi?: ParaBirimi; kur?: number | null;
 }
 export interface MalGirisiSonucu { lot: Lot; yeniTedarikci: boolean; sirayaGirenler: string[] | null }
 
@@ -116,7 +119,9 @@ export interface UretimEmri {
   olusturmaZamani: string; kullaniciAd: string; baslamaZamani: string | null; bitisZamani: string | null;
   parcalar: { parca: ParcaOzet; birimAdet: number; ayrilan: number }[]; seriNolar: string[];
 }
-export interface UretimEmriIstek { urunId: number; adet?: number; siparisKalemiId?: number; planlananTarih?: string; aciklama?: string }
+export interface UretimEmriIstek {
+  urunId: number; adet?: number; siparisKalemiId?: number; planlananTarih?: string; aciklama?: string; tarihler?: (string | null)[];
+}
 
 export type SiparisDurumu = "bekliyor" | "uretimde" | "kargoya_verilecek" | "kismen_gonderildi" | "tamamlandi" | "iptal";
 export const SIPARIS_DURUM_ADI: Record<SiparisDurumu, string> = {
@@ -131,7 +136,9 @@ export interface Siparis {
   id: number; no: string; musteriId: number; musteriAd: string; tarih: string; istenenTarih: string | null; aciklama: string;
   durum: SiparisDurumu; kalemler: SiparisKalemi[]; olusturmaZamani: string; kullaniciAd: string; iptalZamani: string | null;
   siparisNo: string | null; sonGonderimZamani?: string | null;
+  dosyalar?: SiparisDosyasi[] | null;
 }
+export interface SiparisDosyasi { id: number; ad: string; boyut: number; yuklemeZamani: string; kullaniciAd: string }
 export interface SiparisIstek {
   musteriId: number; kalemler: { urunId: number; adet: number; seriNolar?: string[] }[];
   tarih?: string; istenenTarih?: string; aciklama?: string; siparisNo?: string;
@@ -147,10 +154,12 @@ export interface Sevkiyat {
   tarih: string; zaman: string | null; durum: SevkiyatDurumu; kargoFirmasi: string; takipNo: string; aciklama: string;
   kargoZamani: string | null; teslimZamani: string | null; olusturmaZamani: string; kullaniciAd: string;
   kalemler: { seriNo: string; urunAd: string }[]; iadeler: string[];
+  irsaliyeNo: string;
 }
 export interface SevkiyatIstek {
   siparisId: number; seriNolar: string[]; kargoFirmasi?: string; takipNo?: string; aciklama?: string; geriCagrilanOnayi?: boolean;
   sevkiyatNo?: string;
+  irsaliyeNo?: string;
 }
 
 export interface UretilebilirUyari {
@@ -187,19 +196,29 @@ export interface TakvimPlani {
 }
 export interface TakvimPlaniIstek { tarih: string; parcaId?: number; adet?: number; tedarikciId?: number; aciklama?: string }
 
-export interface ParcaIstek { kod: string; ad: string; minStok?: number; aciklama?: string }
-export interface UrunIstek { kod: string; ad: string; aciklama?: string }
+export interface ParcaIstek { kod: string; ad: string; minStok?: number; aciklama?: string; kutu?: string }
+export type ParaBirimi = "TRY" | "USD" | "EUR" | "GBP";
+export const PARA_BIRIMLERI: ParaBirimi[] = ["TRY", "USD", "EUR", "GBP"];
+export interface FiyatBilgisi {
+  musteriUrunKodu: string; satisFiyati: number | null; kdvOrani: number | null; paraBirimi: ParaBirimi; kur: number | null;
+}
+export interface UrunIstek extends Partial<FiyatBilgisi> { kod: string; ad: string; aciklama?: string }
 export interface UrunAgaciSatiriIstek { parcaId: number; adet: number }
 export interface UrunListe {
   id: number; kod: string; ad: string; seriOneki: string; parcaCesidi: number; uretimSayisi: number; aciklama: string;
   aktif: boolean; silinebilir: boolean;
+  musteriUrunKodu: string;
 }
 export interface UrunAgaciSatiri {
   parcaId: number; parcaKod: string; parcaAd: string; adet: number; kullanilabilirStok: number; minAltinda: boolean;
 }
-export interface UrunDetay { id: number; kod: string; ad: string; seriOneki: string; seriOnekiDegistirilebilir: boolean; agac: UrunAgaciSatiri[]; aciklama: string }
-export interface Iletisim { id: number; ad: string; iletisim: string; telefon: string; eposta: string; adres: string }
-export interface IletisimIstek { ad: string; telefon: string; eposta: string; adres: string }
+export interface UrunDetay extends FiyatBilgisi {
+  id: number; kod: string; ad: string; seriOneki: string; seriOnekiDegistirilebilir: boolean; agac: UrunAgaciSatiri[]; aciklama: string;
+}
+export interface Iletisim {
+  id: number; ad: string; iletisim: string; telefon: string; eposta: string; adres: string; vergiNo?: string; vergiDairesi?: string;
+}
+export interface IletisimIstek { ad: string; telefon: string; eposta: string; adres: string; vergiNo?: string; vergiDairesi?: string }
 
 export interface KullaniciOlusturIstek { ad: string; soyad: string; kullaniciAdi: string; sifre: string; rol: Rol }
 export interface KullaniciGuncelleIstek { ad: string; soyad: string; rol: Rol; yeniSifre?: string }
@@ -278,6 +297,23 @@ const gonder = <T>(yol: string, govde?: unknown) => istek<T>("POST", adres(yol),
 const guncelle = <T>(yol: string, govde: unknown) => istek<T>("PUT", adres(yol), govde);
 const sil = <T>(yol: string) => istek<T>("DELETE", adres(yol));
 
+async function dosyaGonder<T>(yol: string, dosya: File): Promise<T> {
+  const form = new FormData();
+  form.append("dosya", dosya);
+  let yanit: Response;
+  try {
+    yanit = await fetch(adres(yol), { method: "POST", body: form, cache: "no-store" });
+  } catch {
+    throw new ApiHatasi(0, "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.");
+  }
+  if (yanit.status === 401) {
+    oturumDustu();
+    throw new ApiHatasi(401, "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.");
+  }
+  if (!yanit.ok) throw await hataOku(yanit);
+  return (await yanit.json()) as T;
+}
+
 export const oturum = {
   giris: (kullaniciAdi: string, sifre: string) =>
     istek<{ kullanici: Kullanici }>("POST", "/api/oturum", { kullaniciAdi, sifre }),
@@ -309,6 +345,8 @@ export const urunler = {
 
 export const tedarikciler = () => al<Iletisim[]>("tedarikciler");
 export const musteriler = () => al<Iletisim[]>("musteriler");
+export interface Kurlar { tarih: string; kurlar: Partial<Record<ParaBirimi, number>> }
+export const kurlar = () => al<Kurlar>("kurlar");
 
 export const firmalar = {
   musteriler,
@@ -365,6 +403,9 @@ export const siparisler = {
   ayir: (kalemId: number, seriNolar: string[]) => gonder<Siparis>(`siparis/kalem/${kalemId}/ayir`, { seriNolar }),
   birak: (kalemId: number, seriNo: string) => sil<Siparis>(`siparis/kalem/${kalemId}/seri/${parca(seriNo)}`),
   hazir: (urunId: number) => al<HazirSeri[]>("siparis/hazir", { urunId }),
+  dosyaYukle: (id: number, dosya: File) => dosyaGonder<Siparis>(`siparis/${id}/dosya`, dosya),
+  dosyaAdresi: (id: number, dosyaId: number) => adres(`siparis/${id}/dosya/${dosyaId}`),
+  dosyaSil: (id: number, dosyaId: number) => sil<Siparis>(`siparis/${id}/dosya/${dosyaId}`),
 };
 
 export const sevkiyat = {
@@ -374,6 +415,7 @@ export const sevkiyat = {
   kargo: (id: number, kargoFirmasi: string, takipNo: string, seriNolar?: string[], sevkiyatNo?: string) =>
     guncelle<Sevkiyat>(`sevkiyat/${id}/kargo`, { kargoFirmasi, takipNo, seriNolar, sevkiyatNo }),
   no: (id: number, no: string) => guncelle<Sevkiyat>(`sevkiyat/${id}/no`, { no }),
+  irsaliye: (id: number, no: string) => guncelle<Sevkiyat>(`sevkiyat/${id}/irsaliye`, { no }),
   teslim: (id: number) => gonder<Sevkiyat>(`sevkiyat/${id}/teslim`),
 };
 

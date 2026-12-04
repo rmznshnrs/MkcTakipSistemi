@@ -17,7 +17,7 @@ public class StokServisi(AppDbContext db) : IStokServisi
     {
         var satirlar = await q.OrderBy(p => p.Kod).Select(p => new
         {
-            p.Id, p.Kod, p.Ad, p.MinStok, p.Aciklama, p.Aktif,
+            p.Id, p.Kod, p.Ad, p.MinStok, p.Aciklama, p.Aktif, p.Kutu,
             Silinebilir = !p.Lotlar.Any() && !p.AgacSatirlari.Any()
                           && !db.UretimEmriParcalari.Any(e => e.ParcaId == p.Id) && !db.TakvimPlanlari.Any(t => t.ParcaId == p.Id),
             Toplam = p.Lotlar.Sum(l => (int?)l.KalanAdet) ?? 0,
@@ -29,7 +29,7 @@ public class StokServisi(AppDbContext db) : IStokServisi
         var ayrilan = await Ayrilan.ParcalarAsync(db, [.. satirlar.Select(s => s.Id)], null, ct);
         return [.. satirlar.OrderBy(s => s.Kod, DogalSira.Ornek).Select(s => new ParcaStokDto(
             s.Id, s.Kod, s.Ad, s.MinStok, s.Toplam, s.Kullanilabilir, s.LotSayisi, s.Urunler, s.Hatali,
-            ayrilan.GetValueOrDefault(s.Id), s.Aciklama, s.Aktif, s.Silinebilir))];
+            ayrilan.GetValueOrDefault(s.Id), s.Aciklama, s.Aktif, s.Silinebilir, s.Kutu))];
     }
 
     public async Task<List<StokGrubuDto>> StokDurumuAsync(string? arama = null, string? parcaKod = null,
@@ -85,6 +85,8 @@ public class StokServisi(AppDbContext db) : IStokServisi
             throw new IsKuraliHatasi("Tedarikçi boş olamaz.");
         if (istek.Adet < 1)
             throw new IsKuraliHatasi("Adet en az 1 olmalı.");
+        var maliyet = Para.Tutar(istek.BirimMaliyet, "Birim maliyet");
+        var (paraBirimi, kur) = Para.Kontrol(istek.ParaBirimi, istek.Kur);
 
         return Islem.CalistirAsync(db, async () =>
         {
@@ -107,6 +109,7 @@ public class StokServisi(AppDbContext db) : IStokServisi
                 Parca = parca, Tedarikci = tedarikci, LotNo = lotNo, TedarikciLotNo = (istek.TedarikciLotNo ?? "").Trim(),
                 SiparisTarihi = istek.SiparisTarihi,
                 SiparisNo = (istek.SiparisNo ?? "").Trim(), GirisAdet = istek.Adet, KalanAdet = istek.Adet,
+                BirimMaliyet = maliyet, ParaBirimi = paraBirimi, Kur = kur,
                 GirisZamani = simdi, OlusturanKullanici = kullanici, OlusturmaZamani = simdi,
             };
             db.StokLotlari.Add(lot);

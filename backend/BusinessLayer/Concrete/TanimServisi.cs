@@ -26,6 +26,9 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
             throw new IsKuraliHatasi("Parça kodu ve adı boş olamaz.");
         if (istek.MinStok < 0)
             throw new IsKuraliHatasi("Minimum stok negatif olamaz.");
+        var kutu = Donusum.Sadelestir(istek.Kutu);
+        if (kutu.Length > 100)
+            throw new IsKuraliHatasi("Kutu en fazla 100 karakter olabilir.");
         var aciklama = AciklamaTemizle(istek.Aciklama);
 
         return Islem.CalistirAsync(db, async () =>
@@ -35,7 +38,7 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
                 : await db.Parcalar.SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw new BulunamadiHatasi("Parça bulunamadı.");
             if (await db.Parcalar.Where(p => p.Id != parca.Id).AnyAsync(Numara.Ayni<Parca>(p => p.Kod, kod), ct))
                 throw new IsKuraliHatasi("Bu kodla bir parça zaten var.");
-            (parca.Kod, parca.Ad, parca.MinStok, parca.Aciklama) = (kod, ad, istek.MinStok, aciklama);
+            (parca.Kod, parca.Ad, parca.MinStok, parca.Aciklama, parca.Kutu) = (kod, ad, istek.MinStok, aciklama, kutu);
             await db.SaveChangesAsync(ct);
             return Donusum.Ozet(parca);
         }, ct);
@@ -92,7 +95,7 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
             q = q.Where(u => EF.Functions.Like(u.Kod, Arama.Desen(arama)) || EF.Functions.Like(u.Ad, Arama.Desen(arama)));
         return (await q
             .Select(u => new UrunListeDto(u.Id, u.Kod, u.Ad, u.SeriOneki, u.Agac.Count, u.Uretimler.Count, u.Aciklama, u.Aktif,
-                !u.Uretimler.Any() && !db.SiparisKalemleri.Any(k => k.UrunId == u.Id) && !db.UretimEmirleri.Any(e => e.UrunId == u.Id)))
+                !u.Uretimler.Any() && !db.SiparisKalemleri.Any(k => k.UrunId == u.Id) && !db.UretimEmirleri.Any(e => e.UrunId == u.Id), u.MusteriUrunKodu))
             .ToListAsync(ct)).OrderBy(u => u.Kod, DogalSira.Ornek).ToList();
     }
 
@@ -107,7 +110,8 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
         return new UrunDetayDto(urun.Id, urun.Kod, urun.Ad, urun.SeriOneki, !uretimVar,
             [.. urun.Agac.OrderBy(a => a.Parca!.Kod, DogalSira.Ornek).Select(a => new UrunAgaciSatiriDto(
                 a.ParcaId, a.Parca!.Kod, a.Parca.Ad, a.Adet,
-                stoklar[a.ParcaId].KullanilabilirStok, stoklar[a.ParcaId].MinAltinda))], urun.Aciklama);
+                stoklar[a.ParcaId].KullanilabilirStok, stoklar[a.ParcaId].MinAltinda))], urun.Aciklama,
+            urun.MusteriUrunKodu, urun.SatisFiyati, urun.KdvOrani, urun.ParaBirimi, urun.Kur);
     }
 
     public Task<UrunDetayDto> UrunOlusturAsync(UrunIstek istek, CancellationToken ct = default) =>
@@ -124,6 +128,13 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
         if (kod.Length == 0 || ad.Length == 0)
             throw new IsKuraliHatasi("Ürün kodu ve adı boş olamaz.");
         var aciklama = AciklamaTemizle(istek.Aciklama);
+        var musteriKodu = Donusum.Sadelestir(istek.MusteriUrunKodu);
+        if (musteriKodu.Length > 100)
+            throw new IsKuraliHatasi("Müşteri ürün kodu en fazla 100 karakter olabilir.");
+        var fiyat = Para.Tutar(istek.SatisFiyati, "Satış fiyatı");
+        if (istek.KdvOrani is < 0 or > 100)
+            throw new IsKuraliHatasi("KDV oranı 0 ile 100 arasında olmalı.");
+        var (paraBirimi, kur) = Para.Kontrol(istek.ParaBirimi, istek.Kur);
 
         var urunId = await Islem.CalistirAsync(db, async () =>
         {
@@ -141,6 +152,7 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
                 && await db.Uretimler.AnyAsync(u => u.UrunId == urun.Id, ct))
                 throw new IsKuraliHatasi("Üretim yapıldığı için seri no öneki değişemez.");
             (urun.Kod, urun.Ad, urun.SeriOneki, urun.Aciklama) = (kod, ad, onek, aciklama);
+            (urun.MusteriUrunKodu, urun.SatisFiyati, urun.KdvOrani, urun.ParaBirimi, urun.Kur) = (musteriKodu, fiyat, istek.KdvOrani, paraBirimi, kur);
             await db.SaveChangesAsync(ct);
             return urun.Id;
         }, ct);
@@ -192,11 +204,17 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
 
     public Task<List<IletisimDto>> MusterilerAsync(CancellationToken ct = default) =>
         db.Musteriler.AsNoTracking().OrderBy(m => m.Ad)
-            .Select(m => new IletisimDto(m.Id, m.Ad, m.Iletisim, m.Telefon, m.Eposta, m.Adres)).ToListAsync(ct);
+            .Select(m => new IletisimDto(m.Id, m.Ad, m.Iletisim, m.Telefon, m.Eposta, m.Adres, m.VergiNo, m.VergiDairesi)).ToListAsync(ct);
 
     public Task<IletisimDto> MusteriKaydetAsync(int? id, IletisimIstek istek, CancellationToken ct = default)
     {
         var (ad, telefon, eposta, adres) = IletisimKontrol(istek);
+        var vergiNo = (istek.VergiNo ?? "").Trim();
+        var vergiDairesi = Donusum.Sadelestir(istek.VergiDairesi);
+        if (vergiNo.Length > 0 && (vergiNo.Length is < 10 or > 11 || !vergiNo.All(char.IsAsciiDigit)))
+            throw new IsKuraliHatasi("Vergi kimlik no 10 ya da 11 haneli rakam olmalı.");
+        if (vergiDairesi.Length > 100)
+            throw new IsKuraliHatasi("Vergi dairesi en fazla 100 karakter olabilir.");
         return Islem.CalistirAsync(db, async () =>
         {
             var m = id is null
@@ -205,8 +223,9 @@ public class TanimServisi(AppDbContext db, IStokServisi stok) : ITanimServisi
             if (await db.Musteriler.AnyAsync(x => x.Ad == ad && x.Id != m.Id, ct))
                 throw new IsKuraliHatasi("Bu adla bir müşteri zaten var.");
             (m.Ad, m.Telefon, m.Eposta, m.Adres) = (ad, telefon, eposta, adres);
+            (m.VergiNo, m.VergiDairesi) = (vergiNo, vergiDairesi);
             await db.SaveChangesAsync(ct);
-            return new IletisimDto(m.Id, m.Ad, m.Iletisim, m.Telefon, m.Eposta, m.Adres);
+            return new IletisimDto(m.Id, m.Ad, m.Iletisim, m.Telefon, m.Eposta, m.Adres, m.VergiNo, m.VergiDairesi);
         }, ct);
     }
 

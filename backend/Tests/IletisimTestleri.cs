@@ -27,8 +27,8 @@ public class IletisimTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         await Uretim.UretAsync(Urun.Id, 2, Kullanici.Id);
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0003", "SN-IP-0001"]), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-003", "SN-IP-001"]), Kullanici.Id);
         var g = Assert.Single(await Satis.SatisGecmisiAsync());
-        Assert.Equal(["SN-IP-0001", "SN-IP-0003"], g.Kalemler!.Select(k => k.SeriNo));
+        Assert.Equal(["SN-IP-001", "SN-IP-003"], g.Kalemler!.Select(k => k.SeriNo));
     }
 }

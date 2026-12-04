@@ -14,6 +14,9 @@ public class StokLotu : IDenetimli
     public string SiparisNo { get; set; } = "";
     public int GirisAdet { get; set; }
     public int KalanAdet { get; set; }
+    public decimal? BirimMaliyet { get; set; }
+    public string ParaBirimi { get; set; } = "TRY";
+    public decimal? Kur { get; set; }
     public bool GeriCagrildi { get; set; }
 
     public bool Sorunlu { get; set; }

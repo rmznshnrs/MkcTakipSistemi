@@ -111,17 +111,26 @@ public class UretimSirasiServisi(AppDbContext db, IStokLotuRepository lotlar, IU
             if (eksikler.Count > 0)
                 throw new YetersizStokHatasi(eksikler);
 
-            var sira = await TalepSirasiAsync(kalem?.Siparis!.Tarih, ct);
-            var emir = new UretimEmri
+            var varsayilan = istek.PlanlananTarih ?? Zaman.Bugun();
+            var gunler = istek.Tarihler is { Count: > 0 } t
+                ? t.Count == adet ? t.Select(g => g ?? varsayilan).ToList() : throw new IsKuraliHatasi($"{adet} adet için {adet} tarih girin.")
+                : Enumerable.Repeat(varsayilan, adet).ToList();
+            UretimEmri? ilk = null;
+            foreach (var grup in gunler.GroupBy(g => g).OrderBy(g => g.Key))
             {
-                Urun = urun, Adet = adet, Sira = sira, PlanlananTarih = istek.PlanlananTarih ?? Zaman.Bugun(),
-                Durum = UretimEmriDurumu.Bekliyor, Aciklama = (istek.Aciklama ?? "").Trim(), SiparisKalemi = kalem,
-                OlusturanKullanici = kullanici, OlusturmaZamani = Zaman.Simdi(),
-                Parcalar = [.. urun.Agac.Select(a => new UretimEmriParcasi { ParcaId = a.ParcaId, BirimAdet = a.Adet })],
-            };
-            db.UretimEmirleri.Add(emir);
-            await db.SaveChangesAsync(ct);
-            return await GetirAsync(emir.Id, ct);
+                var sira = await TalepSirasiAsync(kalem?.Siparis!.Tarih, ct);
+                var emir = new UretimEmri
+                {
+                    Urun = urun, Adet = grup.Count(), Sira = sira, PlanlananTarih = grup.Key,
+                    Durum = UretimEmriDurumu.Bekliyor, Aciklama = (istek.Aciklama ?? "").Trim(), SiparisKalemi = kalem,
+                    OlusturanKullanici = kullanici, OlusturmaZamani = Zaman.Simdi(),
+                    Parcalar = [.. urun.Agac.Select(a => new UretimEmriParcasi { ParcaId = a.ParcaId, BirimAdet = a.Adet })],
+                };
+                db.UretimEmirleri.Add(emir);
+                await db.SaveChangesAsync(ct);
+                ilk ??= emir;
+            }
+            return await GetirAsync(ilk!.Id, ct);
         }, ct);
 
     private async Task<int> TalepSirasiAsync(DateOnly? talepTarihi, CancellationToken ct)

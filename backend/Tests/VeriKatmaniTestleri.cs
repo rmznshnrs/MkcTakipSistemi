@@ -19,7 +19,7 @@ public class SemaTestleri(TestVeritabani vt) : VeritabaniTesti(vt)
         var tablolar = await Db.Database.SqlQueryRaw<string>(
             "SELECT name AS Value FROM sys.tables WHERE name <> '__EFMigrationsHistory'").ToListAsync();
         Assert.Equal(
-            ["Kullanici", "Musteri", "Parca", "Satis", "SatisIade", "SatisKalemi", "SifreSifirlama", "Siparis", "SiparisKalemi", "StokDuzeltme",
+            ["Kullanici", "Musteri", "Parca", "Satis", "SatisIade", "SatisKalemi", "SifreSifirlama", "Siparis", "SiparisDosyasi", "SiparisKalemi", "StokDuzeltme",
              "StokLotu", "TakvimPlani", "Tedarikci", "Uretim", "UretimEmri", "UretimEmriParcasi", "UretimHurda", "UretimTuketim", "Urun", "UrunAgaci", "UrunGeriCagirma"],
             tablolar.Order());
     }
@@ -69,8 +69,8 @@ public class OrnekVeriTestleri(TestVeritabani vt) : VeritabaniTesti(vt)
             .Where(t => t.StokLotu!.Parca!.Kod == "LED-KR")
             .Select(t => new { t.Uretim!.SeriNo, t.StokLotu!.LotNo })
             .ToDictionaryAsync(x => x.SeriNo, x => x.LotNo);
-        Assert.Equal("L-LED-2412", ledLotlari["SN-IP-0005"]);
-        Assert.Equal("L-LED-2602", ledLotlari["SN-IP-0006"]);
+        Assert.Equal("L-LED-2412", ledLotlari["SN-IP-005"]);
+        Assert.Equal("L-LED-2602", ledLotlari["SN-IP-006"]);
     }
 
     [Fact]
@@ -94,10 +94,10 @@ public class OrnekVeriTestleri(TestVeritabani vt) : VeritabaniTesti(vt)
         Db.ChangeTracker.Clear();
         var admin = await Db.Kullanicilar.SingleAsync();
         var uretim = new UretimServisi(Db, new StokLotuRepository(Db), new UretimRepository(Db));
-        await uretim.HurdayaAyirAsync(new UretimHurdaIstek(["SN-IP-0005"], "Hurda", "x"), admin.Id);
-        var satisId = await Db.SatisKalemleri.Where(k => k.Uretim!.SeriNo == "SN-IP-0001").Select(k => k.SatisId).SingleAsync();
-        await new SatisServisi(Db).IadeAlAsync(satisId, new SatisIadeIstek(["SN-IP-0001"], "x"), admin.Id);
-        Assert.NotEmpty((await new IzlemeServisi(Db).LotSorunAsync("L-D-2601", new LotSorunIstek(true, false, "x", ["SN-IP-0003"]), admin.Id)).GeriCagrilanSeriNolar);
+        await uretim.HurdayaAyirAsync(new UretimHurdaIstek(["SN-IP-005"], "Hurda", "x"), admin.Id);
+        var satisId = await Db.SatisKalemleri.Where(k => k.Uretim!.SeriNo == "SN-IP-001").Select(k => k.SatisId).SingleAsync();
+        await new SatisServisi(Db).IadeAlAsync(satisId, new SatisIadeIstek(["SN-IP-001"], "x"), admin.Id);
+        Assert.NotEmpty((await new IzlemeServisi(Db).LotSorunAsync("L-D-2601", new LotSorunIstek(true, false, "x", ["SN-IP-003"]), admin.Id)).GeriCagrilanSeriNolar);
         Db.ChangeTracker.Clear();
         var s = await OrnekVeri.Olustur(Db).YukleAsync(adminSifre: null, sifirla: true);
         Assert.Equal(0, await Db.UrunGeriCagirmalari.CountAsync() + await Db.SatisIadeleri.CountAsync() + await Db.UretimHurdalari.CountAsync());
@@ -182,9 +182,9 @@ public class KisitTestleri(TestVeritabani vt) : VeritabaniTesti(vt)
                 await Reddedilir("IX_StokLotu_LotNo");
                 break;
             case "SeriNo":
-                Db.Uretimler.Add(new Uretim { SeriNo = "SN-U-0001", UrunId = urun.Id, OlusturanKullaniciId = k.Id });
+                Db.Uretimler.Add(new Uretim { SeriNo = "SN-U-001", UrunId = urun.Id, OlusturanKullaniciId = k.Id });
                 await Db.SaveChangesAsync();
-                Db.Uretimler.Add(new Uretim { SeriNo = "sn-u-0001", UrunId = urun.Id, OlusturanKullaniciId = k.Id });
+                Db.Uretimler.Add(new Uretim { SeriNo = "sn-u-001", UrunId = urun.Id, OlusturanKullaniciId = k.Id });
                 await Reddedilir("IX_Uretim_SeriNo");
                 break;
             case "KullaniciAdi":
@@ -202,7 +202,7 @@ public class KisitTestleri(TestVeritabani vt) : VeritabaniTesti(vt)
     public async Task Kucuk_harfle_arama_buyuk_harfli_kaydi_bulur()
     {
         await OrnekVeriYukle();
-        Assert.NotNull(await Db.Uretimler.SingleOrDefaultAsync(u => u.SeriNo == "sn-ip-0001"));
+        Assert.NotNull(await Db.Uretimler.SingleOrDefaultAsync(u => u.SeriNo == "sn-ip-001"));
         Assert.NotNull(await Db.StokLotlari.SingleOrDefaultAsync(l => l.LotNo == "l-kon-2511"));
         Assert.NotNull(await Db.Parcalar.SingleOrDefaultAsync(p => p.Ad == "diyot 1n4007"));
     }
@@ -259,7 +259,7 @@ public class KisitTestleri(TestVeritabani vt) : VeritabaniTesti(vt)
         Db.StokLotlari.Remove(await Db.StokLotlari.FirstAsync(l => l.LotNo == "L-D-2601"));
         await Reddedilir("REFERENCE constraint");
 
-        Db.Uretimler.Remove(await Db.Uretimler.FirstAsync(u => u.SeriNo == "SN-IP-0001"));
+        Db.Uretimler.Remove(await Db.Uretimler.FirstAsync(u => u.SeriNo == "SN-IP-001"));
         await Reddedilir("REFERENCE constraint");
 
         Db.Urunler.Remove(await Db.Urunler.FirstAsync(u => u.Kod == "IP"));

@@ -8,7 +8,7 @@ import Mesaj, { type MesajBilgisi } from "@/components/Mesaj";
 import { useAdminMi } from "@/components/Oturum";
 import { ApiHatasi, hurdaAdi, izleme, type LotIz, type LotIzUretim } from "@/lib/api";
 import { seriAdresi } from "@/lib/adres";
-import { tarih, tarihSaat } from "@/lib/bicim";
+import { para, sayiMetni, tarih, tarihSaat } from "@/lib/bicim";
 import { useVeri } from "@/lib/kancalar";
 
 export default function LotSayfasi({ lotNo }: { lotNo: string }) {
@@ -73,6 +73,8 @@ function LotDetayi({ iz, degisti }: { iz: LotIz; degisti: () => void }) {
           <Bilgi ad="Gelen adet">{lot.girisAdet}</Bilgi>
           <Bilgi ad="Stokta kalan">{lot.kalanAdet}</Bilgi>
           {lot.siparisNo && <Bilgi ad="Sipariş no">{lot.siparisNo}</Bilgi>}
+          {lot.birimMaliyet != null && <Bilgi ad="Birim maliyet">{para(lot.birimMaliyet, lot.paraBirimi)}</Bilgi>}
+          {lot.paraBirimi !== "TRY" && lot.kur != null && <Bilgi ad="Kur">1 {lot.paraBirimi} = {sayiMetni(lot.kur)} TL</Bilgi>}
           <Bilgi ad="Kullanılan">{iz.kullanilanAdet}</Bilgi>
         </div>
         <Link href={`/etiket?lot=${encodeURIComponent(lot.lotNo)}`} className="btn btn--ikincil btn--tam">Etiket yazdır</Link>

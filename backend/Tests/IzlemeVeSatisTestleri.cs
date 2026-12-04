@@ -10,20 +10,20 @@ public class LotIzlemeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         await Db.Musteriler.Where(m => m.Id == Musteri.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.Eposta, "atlas@ornek.example"));
         Db.ChangeTracker.Clear();
         await Uretim.UretAsync(Urun.Id, 5, Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001", "SN-IP-0002"], new(2026, 5, 12)), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001", "SN-IP-002"], new(2026, 5, 12)), Kullanici.Id);
 
         var iz = (await Izleme.LotIzleAsync("l-d-eski"))!;
         Assert.Equal("L-D-ESKI", iz.Lot.LotNo);
         Assert.Equal(3, iz.KullanilanAdet);
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002", "SN-IP-0003"], iz.Uretimler.Select(u => u.SeriNo));
+        Assert.Equal(["SN-IP-001", "SN-IP-002", "SN-IP-003"], iz.Uretimler.Select(u => u.SeriNo));
         Assert.Equal(1, iz.Uretimler[0].Adet);
         Assert.Equal("Atlas", iz.Uretimler[0].Satis!.MusteriAd);
         var m = Assert.Single(iz.Musteriler);
         Assert.Equal(("Atlas", "atlas@ornek.example"), (m.Ad, m.Iletisim));
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002"], m.SeriNolar);
-        Assert.Equal([new MusteriSatisiDto("SN-IP-0001", new(2026, 5, 12)), new MusteriSatisiDto("SN-IP-0002", new(2026, 5, 12))], m.Satislar);
-        Assert.Equal(["SN-IP-0003"], iz.StoktakiUretimler.Select(u => u.SeriNo));
-        Assert.DoesNotContain("SN-IP-0004", iz.Uretimler.Select(u => u.SeriNo));
+        Assert.Equal(["SN-IP-001", "SN-IP-002"], m.SeriNolar);
+        Assert.Equal([new MusteriSatisiDto("SN-IP-001", new(2026, 5, 12)), new MusteriSatisiDto("SN-IP-002", new(2026, 5, 12))], m.Satislar);
+        Assert.Equal(["SN-IP-003"], iz.StoktakiUretimler.Select(u => u.SeriNo));
+        Assert.DoesNotContain("SN-IP-004", iz.Uretimler.Select(u => u.SeriNo));
     }
 
     [Fact]
@@ -45,9 +45,9 @@ public class SeriIzlemeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Parcalar_lotlar_ve_satis()
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"]), Kullanici.Id);
-        var iz = (await Izleme.SeriIzleAsync("sn-ip-0001"))!;
-        Assert.Equal(("SN-IP-0001", "IP"), (iz.SeriNo, iz.UrunKod));
+        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"]), Kullanici.Id);
+        var iz = (await Izleme.SeriIzleAsync("sn-ip-001"))!;
+        Assert.Equal(("SN-IP-001", "IP"), (iz.SeriNo, iz.UrunKod));
         Assert.Equal([("DIY", "L-D-ESKI", 1), ("LED", "L-LED", 4)], iz.Parcalar.Select(p => (p.Parca.Kod, p.Lot.LotNo, p.Adet)));
         Assert.Equal("Tedarikçi A", iz.Parcalar[0].Lot.TedarikciAd);
         Assert.Equal((satis.SatisId, "Atlas"), (iz.Satis!.SatisId, iz.Satis.MusteriAd));
@@ -59,13 +59,13 @@ public class SeriIzlemeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
         await GeriCagir(DiyotEski);
-        var iz = (await Izleme.SeriIzleAsync("SN-IP-0001"))!;
+        var iz = (await Izleme.SeriIzleAsync("SN-IP-001"))!;
         Assert.Null(iz.Satis);
         Assert.Equal(["L-D-ESKI"], iz.GeriCagrilanLotlar);
     }
 
     [Fact]
-    public async Task Bilinmeyen_seri() => Assert.Null(await Izleme.SeriIzleAsync("SN-YOK-0001"));
+    public async Task Bilinmeyen_seri() => Assert.Null(await Izleme.SeriIzleAsync("SN-YOK-001"));
 }
 
 public class SatisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
@@ -81,10 +81,10 @@ public class SatisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     [Fact]
     public async Task Satis_kaydedilir()
     {
-        var s = await Satis.SatAsync(new SatisIstek(" atlas ", ["SN-IP-0004", " sn-ip-0001 "], new(2026, 5, 1)), Kullanici.Id);
+        var s = await Satis.SatAsync(new SatisIstek(" atlas ", ["SN-IP-004", " sn-ip-001 "], new(2026, 5, 1)), Kullanici.Id);
         Assert.Equal((Musteri.Id, "Atlas", false), (s.MusteriId, s.MusteriAd, s.YeniMusteri));
         Assert.Equal(new DateOnly(2026, 5, 1), s.Tarih);
-        Assert.Equal(["SN-IP-0004", "SN-IP-0001"], s.SeriNolar);
+        Assert.Equal(["SN-IP-004", "SN-IP-001"], s.SeriNolar);
         Assert.Empty(s.Uyarilar);
         var kayit = await Db.Satislar.AsNoTracking().Include(x => x.Kalemler).SingleAsync();
         Assert.Equal((2, Kullanici.Id), (kayit.Kalemler.Count, kayit.OlusturanKullaniciId));
@@ -93,7 +93,7 @@ public class SatisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     [Fact]
     public async Task Yeni_musteri_olusur_ve_tarih_bugun()
     {
-        var s = await Satis.SatAsync(new SatisIstek("Gama  Ltd", ["SN-IP-0001"]), Kullanici.Id);
+        var s = await Satis.SatAsync(new SatisIstek("Gama  Ltd", ["SN-IP-001"]), Kullanici.Id);
         Assert.True(s.YeniMusteri);
         Assert.Equal("Gama Ltd", s.MusteriAd);
         Assert.Equal(Zaman.Bugun(), s.Tarih);
@@ -104,43 +104,43 @@ public class SatisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         await GeriCagir(DiyotEski);
         var hata = await Assert.ThrowsAsync<GeriCagrilanLotOnayiGerekliHatasi>(
-            () => Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001", "SN-IP-0004"]), Kullanici.Id));
-        Assert.Equal([("SN-IP-0001", "L-D-ESKI")], hata.Uyarilar.Select(u => (u.SeriNo, string.Join(",", u.Lotlar))));
+            () => Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001", "SN-IP-004"]), Kullanici.Id));
+        Assert.Equal([("SN-IP-001", "L-D-ESKI")], hata.Uyarilar.Select(u => (u.SeriNo, string.Join(",", u.Lotlar))));
         Assert.Equal(0, await SatisSayisi());
 
-        var s = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001", "SN-IP-0004"], GeriCagrilanOnayi: true), Kullanici.Id);
+        var s = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001", "SN-IP-004"], GeriCagrilanOnayi: true), Kullanici.Id);
         Assert.Equal(2, s.SeriNolar.Count);
-        Assert.Equal("SN-IP-0001", Assert.Single(s.Uyarilar).SeriNo);
+        Assert.Equal("SN-IP-001", Assert.Single(s.Uyarilar).SeriNo);
 
-        Assert.Equal([("SN-IP-0002", "L-D-ESKI")],
-                     (await Satis.SatisUyarilariAsync(["sn-ip-0002", "SN-IP-0005"])).Select(u => (u.SeriNo, string.Join(",", u.Lotlar))));
+        Assert.Equal([("SN-IP-002", "L-D-ESKI")],
+                     (await Satis.SatisUyarilariAsync(["sn-ip-002", "SN-IP-005"])).Select(u => (u.SeriNo, string.Join(",", u.Lotlar))));
     }
 
     [Fact]
     public async Task Daha_once_satilmis_seri_no_satilamaz()
     {
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"], new(2026, 5, 12)), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"], new(2026, 5, 12)), Kullanici.Id);
         var hata = await Assert.ThrowsAsync<SatisHatasi>(
-            () => Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-0002", "SN-IP-0001"]), Kullanici.Id));
-        Assert.Contains("SN-IP-0001 daha önce satılmış: Atlas, 12.05.2026", hata.Message);
+            () => Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-002", "SN-IP-001"]), Kullanici.Id));
+        Assert.Contains("SN-IP-001 daha önce satılmış: Atlas, 12.05.2026", hata.Message);
         Assert.Equal(1, await SatisSayisi());
-        Assert.False(await Db.SatisKalemleri.AnyAsync(k => k.Uretim!.SeriNo == "SN-IP-0002"));
+        Assert.False(await Db.SatisKalemleri.AnyAsync(k => k.Uretim!.SeriNo == "SN-IP-002"));
         Assert.False(await Db.Musteriler.AnyAsync(m => m.Ad == "Beta"));
     }
 
     [Fact]
     public async Task Ayni_baglamda_bile_satilmis_kontrolu_acik_yapilir()
     {
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0003"]), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-003"]), Kullanici.Id);
         var eskiKalem = await Db.SatisKalemleri.Include(k => k.Uretim).SingleAsync();
-        await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-0003"]), Kullanici.Id));
+        await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-003"]), Kullanici.Id));
         Assert.Equal(1, await Db.SatisKalemleri.AsNoTracking().CountAsync());
         Assert.Equal(eskiKalem.SatisId, await Db.SatisKalemleri.AsNoTracking().Select(k => k.SatisId).SingleAsync());
     }
 
     [Theory]
     [InlineData(new[] { "SN-IP-9999" }, "Bulunamayan")]
-    [InlineData(new[] { "SN-IP-0001", "sn-ip-0001" }, "tekrarlanan")]
+    [InlineData(new[] { "SN-IP-001", "sn-ip-001" }, "tekrarlanan")]
     [InlineData(new string[0], "Seri no girin")]
     [InlineData(new[] { "  " }, "Seri no girin")]
     public async Task Bilinmeyen_tekrarlanan_ve_bos_liste(string[] seriler, string mesaj)
@@ -152,34 +152,34 @@ public class SatisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
 
     [Fact]
     public async Task Musteri_adi_bos_olamaz() =>
-        await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatAsync(new SatisIstek("  ", ["SN-IP-0001"]), Kullanici.Id));
+        await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatAsync(new SatisIstek("  ", ["SN-IP-001"]), Kullanici.Id));
 
     [Fact]
     public async Task Satilabilir_kontrolu()
     {
-        var s = await Satis.SatilabilirAsync("sn-ip-0001");
-        Assert.Equal(("SN-IP-0001", "İndikatör Paneli"), (s.SeriNo, s.UrunAd));
+        var s = await Satis.SatilabilirAsync("sn-ip-001");
+        Assert.Equal(("SN-IP-001", "İndikatör Paneli"), (s.SeriNo, s.UrunAd));
         Assert.Empty(s.GeriCagrilanLotlar);
 
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"], new(2026, 5, 12)), Kullanici.Id);
-        var hata = await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatilabilirAsync("SN-IP-0001"));
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"], new(2026, 5, 12)), Kullanici.Id);
+        var hata = await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatilabilirAsync("SN-IP-001"));
         Assert.Contains("daha önce satılmış: Atlas", hata.Message);
         hata = await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatilabilirAsync("SN-YOK"));
         Assert.Contains("bulunamadı", hata.Message);
 
         await GeriCagir(DiyotYeni);
-        Assert.Equal(["L-D-YENI"], (await Satis.SatilabilirAsync("SN-IP-0004")).GeriCagrilanLotlar);
+        Assert.Equal(["L-D-YENI"], (await Satis.SatilabilirAsync("SN-IP-004")).GeriCagrilanLotlar);
     }
 
     [Fact]
     public async Task Satis_gecmisi()
     {
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0002", "SN-IP-0001"], new(2026, 5, 1)), Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-0003"], new(2026, 6, 1)), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-002", "SN-IP-001"], new(2026, 5, 1)), Kullanici.Id);
+        await Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-003"], new(2026, 6, 1)), Kullanici.Id);
         var g = await Satis.SatisGecmisiAsync();
-        Assert.Equal([("Beta", new[] { "SN-IP-0003" }), ("Atlas", new[] { "SN-IP-0001", "SN-IP-0002" })],
+        Assert.Equal([("Beta", new[] { "SN-IP-003" }), ("Atlas", new[] { "SN-IP-001", "SN-IP-002" })],
                      g.Select(x => (x.MusteriAd, x.SeriNolar.ToArray())));
-        Assert.Equal(["Atlas"], (await Satis.SatisGecmisiAsync("0001")).Select(x => x.MusteriAd));
+        Assert.Equal(["Atlas"], (await Satis.SatisGecmisiAsync("001")).Select(x => x.MusteriAd));
         Assert.Equal(["Beta"], (await Satis.SatisGecmisiAsync("bet")).Select(x => x.MusteriAd));
         var atlas = await Db.Musteriler.SingleAsync(m => m.Ad == "Atlas");
         Assert.Equal(["Atlas"], (await Satis.SatisGecmisiAsync(musteriId: atlas.Id)).Select(x => x.MusteriAd));

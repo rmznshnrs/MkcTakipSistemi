@@ -24,14 +24,16 @@ public record KullaniciOlusturIstek(
 
 public record KullaniciGuncelleIstek([Required] string Ad, [Required] string Soyad, [Required] string Rol, string? YeniSifre = null);
 
-public record ParcaIstek([Required] string Kod, [Required] string Ad, int MinStok = 0, string? Aciklama = null);
+public record ParcaIstek([Required] string Kod, [Required] string Ad, int MinStok = 0, string? Aciklama = null, string? Kutu = null);
 
-public record UrunIstek([Required] string Kod, [Required] string Ad, string? SeriOneki = null, string? Aciklama = null);
+public record UrunIstek([Required] string Kod, [Required] string Ad, string? SeriOneki = null, string? Aciklama = null,
+                        string? MusteriUrunKodu = null, decimal? SatisFiyati = null, decimal? KdvOrani = null,
+                        string? ParaBirimi = null, decimal? Kur = null);
 
 public record UrunAgaciSatiriIstek(int ParcaId, int Adet);
 
 public record UrunListeDto(int Id, string Kod, string Ad, string SeriOneki, int ParcaCesidi, int UretimSayisi, string Aciklama = "",
-                           bool Aktif = true, bool Silinebilir = false);
+                           bool Aktif = true, bool Silinebilir = false, string MusteriUrunKodu = "");
 
 public record AktiflikIstek(bool Aktif);
 
@@ -39,11 +41,15 @@ public record UrunAgaciSatiriDto(int ParcaId, string ParcaKod, string ParcaAd, i
                                  int KullanilabilirStok, bool MinAltinda);
 
 public record UrunDetayDto(int Id, string Kod, string Ad, string SeriOneki, bool SeriOnekiDegistirilebilir,
-                           IReadOnlyList<UrunAgaciSatiriDto> Agac, string Aciklama = "");
+                           IReadOnlyList<UrunAgaciSatiriDto> Agac, string Aciklama = "",
+                           string MusteriUrunKodu = "", decimal? SatisFiyati = null, decimal? KdvOrani = null,
+                           string ParaBirimi = "TRY", decimal? Kur = null);
 
-public record IletisimDto(int Id, string Ad, string Iletisim, string Telefon = "", string Eposta = "", string Adres = "");
+public record IletisimDto(int Id, string Ad, string Iletisim, string Telefon = "", string Eposta = "", string Adres = "",
+                          string VergiNo = "", string VergiDairesi = "");
 
-public record IletisimIstek(string Ad, string? Iletisim = null, string? Telefon = null, string? Eposta = null, string? Adres = null);
+public record IletisimIstek(string Ad, string? Iletisim = null, string? Telefon = null, string? Eposta = null, string? Adres = null,
+                            string? VergiNo = null, string? VergiDairesi = null);
 
 public record SatisUyarilariIstek(IReadOnlyList<string> SeriNolar);
 

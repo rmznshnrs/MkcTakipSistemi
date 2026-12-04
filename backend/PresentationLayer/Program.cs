@@ -13,6 +13,8 @@ builder.Services.AddBusiness();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<PostaAyarlari>(builder.Configuration.GetSection("Posta"));
 builder.Services.AddScoped<IPostaGonderici, PostaGonderici>();
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<IKurServisi, KurServisi>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddKimlik();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();

@@ -24,6 +24,7 @@ export default function SevkiyatFormu({ ilkSiparis }: { ilkSiparis: number | nul
   const [firma, setFirma] = useState("");
   const [takipNo, setTakipNo] = useState("");
   const [sevkiyatNo, setSevkiyatNo] = useState("");
+  const [irsaliyeNo, setIrsaliyeNo] = useState("");
   const [aciklama, setAciklama] = useState("");
   const [uyarilar, setUyarilar] = useState<SatisUyarisi[]>([]);
   const [onay, setOnay] = useState(false);
@@ -39,7 +40,7 @@ export default function SevkiyatFormu({ ilkSiparis }: { ilkSiparis: number | nul
     try {
       const s = await sevkiyat.olustur({
         siparisId: siparis.id, seriNolar: secili, kargoFirmasi: firma.trim(), takipNo: takipNo.trim(),
-        aciklama: aciklama.trim(), geriCagrilanOnayi: onay, sevkiyatNo: sevkiyatNo.trim(),
+        aciklama: aciklama.trim(), geriCagrilanOnayi: onay, sevkiyatNo: sevkiyatNo.trim(), irsaliyeNo: irsaliyeNo.trim(),
       });
       router.push(sevkiyatAdresi(s.id));
     } catch (err) {
@@ -81,10 +82,16 @@ export default function SevkiyatFormu({ ilkSiparis }: { ilkSiparis: number | nul
             <SeriSecimi adaylar={bekleyenler} secili={secili} setSecili={setSecim} bos="Bu talepte gönderime hazır ürün yok." />
           </>
         )}
-        <div className="alan">
-          <label htmlFor="sv-no">Sevkiyat No</label>
-          <input id="sv-no" className="girdi girdi--mono" maxLength={20} value={sevkiyatNo} onChange={(e) => setSevkiyatNo(e.target.value)} />
-          <NumaraUyarisi tur="sevkiyat" deger={sevkiyatNo} />
+        <div className="izgara-2">
+          <div className="alan">
+            <label htmlFor="sv-no">Sevkiyat No</label>
+            <input id="sv-no" className="girdi girdi--mono" maxLength={20} value={sevkiyatNo} onChange={(e) => setSevkiyatNo(e.target.value)} />
+            <NumaraUyarisi tur="sevkiyat" deger={sevkiyatNo} />
+          </div>
+          <div className="alan">
+            <label htmlFor="sv-irsaliye">İrsaliye No</label>
+            <input id="sv-irsaliye" className="girdi girdi--mono" maxLength={100} value={irsaliyeNo} onChange={(e) => setIrsaliyeNo(e.target.value)} />
+          </div>
         </div>
         <div className="izgara-2">
           <div className="alan">

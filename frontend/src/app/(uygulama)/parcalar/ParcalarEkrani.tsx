@@ -10,8 +10,8 @@ import { ApiHatasi, parcalar, type ParcaStok } from "@/lib/api";
 import { useGecikmeli, useVeri } from "@/lib/kancalar";
 import { useSiralama } from "@/lib/siralama";
 
-type Form = { kod: string; ad: string; minStok: string; aciklama: string };
-const BOS_FORM: Form = { kod: "", ad: "", minStok: "0", aciklama: "" };
+type Form = { kod: string; ad: string; minStok: string; aciklama: string; kutu: string };
+const BOS_FORM: Form = { kod: "", ad: "", minStok: "0", aciklama: "", kutu: "" };
 
 export default function ParcalarEkrani() {
   const ilkParca = useSearchParams().get("parca") ?? "";
@@ -22,7 +22,7 @@ export default function ParcalarEkrani() {
   const [kaldirilanlar, setKaldirilanlar] = useState(false);
   const liste = tumu && tumu.filter((p) => p.aktif !== kaldirilanlar);
   const { sirali, baslik, siralamaAnahtari } = useSiralama(liste, {
-    kod: (p) => p.kod, ad: (p) => p.ad, aciklama: (p) => p.aciklama, min: (p) => p.minStok,
+    kod: (p) => p.kod, ad: (p) => p.ad, aciklama: (p) => p.aciklama, min: (p) => p.minStok, kutu: (p) => p.kutu,
   });
   const { gorunen, cubuk } = useSayfalama(sirali, `${aranan}|${kaldirilanlar}|${siralamaAnahtari}`);
   const [mesaj, setMesaj] = useState<MesajBilgisi | null>(null);
@@ -78,22 +78,23 @@ export default function ParcalarEkrani() {
                 {baslik("kod", "Kod")}
                 {baslik("ad", "Ad")}
                 {baslik("aciklama", "Açıklama")}
+                {baslik("kutu", "Kutu")}
                 {baslik("min", "Min Stok", "sag")}
                 <th>Kullanıldığı Ürünler</th>
               </tr>
             </thead>
             <tbody>
-              {liste === null && !listeHatasi && <tr className="bos"><td colSpan={5}>Yükleniyor…</td></tr>}
-              {liste?.length === 0 && <tr className="bos"><td colSpan={5}>{aranan ? "Sonuç yok." : kaldirilanlar ? "Kullanımdan kaldırılan parça yok." : "Parça yok."}</td></tr>}
+              {liste === null && !listeHatasi && <tr className="bos"><td colSpan={6}>Yükleniyor…</td></tr>}
+              {liste?.length === 0 && <tr className="bos"><td colSpan={6}>{aranan ? "Sonuç yok." : kaldirilanlar ? "Kullanımdan kaldırılan parça yok." : "Parça yok."}</td></tr>}
               {gorunen?.map((p) => (
                 <Fragment key={p.id}>
                   <ParcaSatiri p={p} yeni={p.id === yeniId} acik={acik === p.kod} ac={() => setAcik(acik === p.kod ? null : p.kod)} />
                   {acik === p.kod && (
                     <tr className="acilan-satir">
-                      <td colSpan={5}>
+                      <td colSpan={6}>
                         <ParcaFormu
-                          key={`${p.kod}|${p.ad}|${p.minStok}|${p.aciklama}`}
-                          ilk={{ kod: p.kod, ad: p.ad, minStok: String(p.minStok), aciklama: p.aciklama ?? "" }}
+                          key={`${p.kod}|${p.ad}|${p.minStok}|${p.aciklama}|${p.kutu}`}
+                          ilk={{ kod: p.kod, ad: p.ad, minStok: String(p.minStok), aciklama: p.aciklama ?? "", kutu: p.kutu ?? "" }}
                           dugme="Değişiklikleri Kaydet"
                           kaydet={async (istek) => {
                             const k = await parcalar.guncelle(p.id, istek);
@@ -122,7 +123,7 @@ export default function ParcalarEkrani() {
 function ParcaFormu({ ilk, dugme, kaydet, vazgec }: {
   ilk: Form;
   dugme: string;
-  kaydet: (istek: { kod: string; ad: string; minStok: number; aciklama: string }) => Promise<void>;
+  kaydet: (istek: { kod: string; ad: string; minStok: number; aciklama: string; kutu: string }) => Promise<void>;
   vazgec?: () => void;
 }) {
   const [form, setForm] = useState(ilk);
@@ -136,7 +137,7 @@ function ParcaFormu({ ilk, dugme, kaydet, vazgec }: {
     setHata("");
     setBekliyor(true);
     try {
-      await kaydet({ kod: form.kod.trim(), ad: form.ad.trim(), minStok: Number(form.minStok) || 0, aciklama: form.aciklama.trim() });
+      await kaydet({ kod: form.kod.trim(), ad: form.ad.trim(), minStok: Number(form.minStok) || 0, aciklama: form.aciklama.trim(), kutu: form.kutu.trim() });
     } catch (err) {
       setHata(err instanceof ApiHatasi ? err.message : "Kaydedilemedi.");
     } finally {
@@ -160,6 +161,11 @@ function ParcaFormu({ ilk, dugme, kaydet, vazgec }: {
         <div className="alan">
           <label htmlFor={`${on}-min`}>Minimum Stok</label>
           <SayiGirdi id={`${on}-min`} min={0} value={form.minStok} onChange={(v) => setForm({ ...form, minStok: v })} />
+        </div>
+        <div className="alan">
+          <label htmlFor={`${on}-kutu`}>Kutu</label>
+          <input id={`${on}-kutu`} className="girdi" maxLength={100} placeholder="Depodaki kutu" value={form.kutu}
+            onChange={(e) => setForm({ ...form, kutu: e.target.value })} />
         </div>
       </div>
       <div className="alan">
@@ -188,6 +194,7 @@ function ParcaSatiri({ p, yeni, acik, ac }: { p: ParcaStok; yeni: boolean; acik:
         {yeni && <span className="rozet rozet--kucuk rozet--mavi">yeni</span>}
       </td>
       <td className={p.aciklama ? "yardim" : "soluk"}>{p.aciklama || "—"}</td>
+      <td className={p.kutu ? undefined : "soluk"}>{p.kutu || "—"}</td>
       <td className="sag">{p.minStok}</td>
       {p.kullanildigiUrunler.length ? <td>{p.kullanildigiUrunler.join(", ")}</td> : <td className="soluk">Henüz hiçbir ürün ağacında yok</td>}
     </tr>

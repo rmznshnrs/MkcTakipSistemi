@@ -13,8 +13,8 @@ public class MusteriyeGeriVermeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Musterideki_urun_musteride_kalir_geri_cagirma_kapanir()
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"]), Kullanici.Id);
-        var id = await Cagir("SN-IP-0001");
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"]), Kullanici.Id);
+        var id = await Cagir("SN-IP-001");
 
         await Assert.ThrowsAsync<YetkiHatasi>(() => Geri.MusteriyeVerAsync(id, Kullanici.Id));
         var g = await Geri.MusteriyeVerAsync(id, Admin.Id);
@@ -30,8 +30,8 @@ public class MusteriyeGeriVermeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Geri_alinan_urun_ayni_musteriye_yeni_satisla_gider()
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"], new(2026, 5, 1)), Kullanici.Id);
-        var id = await Cagir("SN-IP-0001");
+        await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"], new(2026, 5, 1)), Kullanici.Id);
+        var id = await Cagir("SN-IP-001");
         await Geri.GeriAlAsync(id, Admin.Id);
 
         var g = await Geri.MusteriyeVerAsync(id, Admin.Id, kargo: new KargoIstek("MNG Kargo", "MN-1"));
@@ -40,16 +40,16 @@ public class MusteriyeGeriVermeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         Assert.Equal((SevkiyatDurumu.Kargoda, "MN-1", (string?)null), (giden.Durum, giden.TakipNo, giden.No));
         var gecmis = await Satis.SatisGecmisiAsync();
         Assert.Equal(2, gecmis.Count);
-        var yeni = gecmis.Single(s => s.SeriNolar.Contains("SN-IP-0001"));
+        var yeni = gecmis.Single(s => s.SeriNolar.Contains("SN-IP-001"));
         Assert.Equal(("Atlas", Zaman.Bugun()), (yeni.MusteriAd, yeni.Tarih));
-        Assert.Equal("Atlas", (await Izleme.SeriIzleAsync("SN-IP-0001"))!.Satis!.MusteriAd);
+        Assert.Equal("Atlas", (await Izleme.SeriIzleAsync("SN-IP-001"))!.Satis!.MusteriAd);
     }
 
     [Fact]
     public async Task Hic_satilmamis_urun_musteriye_verilemez()
     {
         await Uretim.UretAsync(Urun.Id, 1, Kullanici.Id);
-        var id = await Cagir("SN-IP-0001");
+        var id = await Cagir("SN-IP-001");
         var hata = await Assert.ThrowsAsync<IsKuraliHatasi>(() => Geri.MusteriyeVerAsync(id, Admin.Id));
         Assert.Contains("müşteriden alınmamış", hata.Message);
         Assert.Equal("satisa_acildi", (await Geri.SatisaAcAsync(id, Admin.Id)).Durum);

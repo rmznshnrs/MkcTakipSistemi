@@ -142,7 +142,8 @@ internal static class Donusum
 
     public static LotDto Lot(StokLotu l, bool sirada = false) => new(
         l.Id, l.LotNo, l.ParcaId, l.Parca!.Kod, l.Parca.Ad, l.Tedarikci!.Ad, l.SiparisTarihi, l.SiparisNo,
-        l.GirisAdet, l.KalanAdet, l.GeriCagrildi, l.GirisZamani, sirada, l.Sorunlu, l.SorunAciklama, l.TedarikciLotNo);
+        l.GirisAdet, l.KalanAdet, l.GeriCagrildi, l.GirisZamani, sirada, l.Sorunlu, l.SorunAciklama, l.TedarikciLotNo,
+        l.BirimMaliyet, l.ParaBirimi, l.Kur);
 
     public static string Sadelestir(string? metin) => string.Join(' ', (metin ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim();
 }
@@ -180,5 +181,29 @@ internal static class Numara
         var esit = System.Linq.Expressions.Expression.Equal(govde,
             System.Linq.Expressions.Expression.Constant(Sade(deger), typeof(string)));
         return System.Linq.Expressions.Expression.Lambda<Func<T, bool>>(esit, alan.Parameters);
+    }
+}
+
+internal static class Para
+{
+    public static readonly string[] Birimler = ["TRY", "USD", "EUR", "GBP"];
+
+    public static (string Birim, decimal? Kur) Kontrol(string? birim, decimal? kur)
+    {
+        var b = string.IsNullOrWhiteSpace(birim) ? "TRY" : birim.Trim().ToUpperInvariant();
+        if (!Birimler.Contains(b))
+            throw new IsKuraliHatasi($"Para birimi {string.Join(", ", Birimler)} olmalı.");
+        if (b == "TRY")
+            return (b, null);
+        if (kur is <= 0 or > 1_000_000)
+            throw new IsKuraliHatasi("Kur 0'dan büyük olmalı.");
+        return (b, kur);
+    }
+
+    public static decimal? Tutar(decimal? tutar, string ad)
+    {
+        if (tutar is < 0 or > 1_000_000_000)
+            throw new IsKuraliHatasi($"{ad} 0 ile 1.000.000.000 arasında olmalı.");
+        return tutar;
     }
 }

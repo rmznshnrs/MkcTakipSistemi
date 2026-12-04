@@ -6,7 +6,7 @@ public record LotDto(
     int Id, string LotNo, int ParcaId, string ParcaKod, string ParcaAd, string TedarikciAd,
     DateOnly SiparisTarihi, string SiparisNo, int GirisAdet, int KalanAdet, bool GeriCagrildi,
     DateTimeOffset GirisZamani, bool Sirada = false, bool Sorunlu = false, string SorunAciklama = "",
-    string TedarikciLotNo = "")
+    string TedarikciLotNo = "", decimal? BirimMaliyet = null, string ParaBirimi = "TRY", decimal? Kur = null)
 {
     public bool UretimeKapali => GeriCagrildi;
 }
@@ -16,7 +16,7 @@ public record SatisBilgisiDto(int SatisId, DateOnly Tarih, int MusteriId, string
 public record ParcaStokDto(
     int Id, string Kod, string Ad, int MinStok,
     int ToplamStok, int KullanilabilirStok, int LotSayisi, IReadOnlyList<string> KullanildigiUrunler, int HataliAdet = 0,
-    int Ayrilan = 0, string Aciklama = "", bool Aktif = true, bool Silinebilir = false)
+    int Ayrilan = 0, string Aciklama = "", bool Aktif = true, bool Silinebilir = false, string Kutu = "")
 {
     public int Serbest => Math.Max(0, KullanilabilirStok - Ayrilan);
 
@@ -27,7 +27,7 @@ public record StokGrubuDto(ParcaStokDto Parca, IReadOnlyList<LotDto> Lotlar, Lot
 
 public record MalGirisiIstek(
     int ParcaId, string TedarikciAdi, string? LotNo, int Adet, DateOnly SiparisTarihi, string SiparisNo = "",
-    string TedarikciLotNo = "");
+    string TedarikciLotNo = "", decimal? BirimMaliyet = null, string? ParaBirimi = null, decimal? Kur = null);
 
 public record MalGirisiSonucuDto(LotDto Lot, bool YeniTedarikci, IReadOnlyList<string>? SirayaGirenler = null);
 
@@ -164,14 +164,19 @@ public record SiparisKalemiDto(
 public record SiparisDto(
     int Id, string No, int MusteriId, string MusteriAd, DateOnly Tarih, DateOnly? IstenenTarih, string Aciklama,
     string Durum, IReadOnlyList<SiparisKalemiDto> Kalemler, DateTimeOffset OlusturmaZamani, string KullaniciAd,
-    DateTimeOffset? IptalZamani, string? SiparisNo = null, DateTimeOffset? SonGonderimZamani = null);
+    DateTimeOffset? IptalZamani, string? SiparisNo = null, DateTimeOffset? SonGonderimZamani = null,
+    IReadOnlyList<SiparisDosyasiDto>? Dosyalar = null);
+
+public record SiparisDosyasiDto(int Id, string Ad, long Boyut, DateTimeOffset YuklemeZamani, string KullaniciAd);
+
+public record DosyaIcerigiDto(string Ad, string IcerikTuru, byte[] Icerik);
 
 public record SeriAyirIstek(IReadOnlyList<string> SeriNolar);
 
 public record HazirSeriDto(string SeriNo, DateTimeOffset Tarih);
 
 public record UretimEmriIstek(int UrunId, int? Adet, int? SiparisKalemiId = null, DateOnly? PlanlananTarih = null,
-                              string? Aciklama = null);
+                              string? Aciklama = null, IReadOnlyList<DateOnly?>? Tarihler = null);
 
 public record EmirParcasiDto(ParcaOzetDto Parca, int BirimAdet, int Ayrilan);
 
@@ -191,7 +196,7 @@ public record EmirKonumIstek(int HedefId);
 public record EmirPlanIstek(DateOnly PlanlananTarih);
 
 public record SevkiyatIstek(int SiparisId, IReadOnlyList<string> SeriNolar, string? KargoFirmasi = null, string? TakipNo = null,
-                            string? Aciklama = null, bool GeriCagrilanOnayi = false, string? SevkiyatNo = null);
+                            string? Aciklama = null, bool GeriCagrilanOnayi = false, string? SevkiyatNo = null, string? IrsaliyeNo = null);
 
 public record SevkiyatNoIstek(string? No);
 
@@ -199,14 +204,16 @@ public record SiparisNoIstek(string SiparisNo);
 
 public record NumaraKontrolDto(bool Kullaniliyor, string Mesaj);
 
-public record KargoIstek(string KargoFirmasi, string TakipNo, IReadOnlyList<string>? SeriNolar = null, string? SevkiyatNo = null);
+public record KargoIstek(string KargoFirmasi, string TakipNo, IReadOnlyList<string>? SeriNolar = null, string? SevkiyatNo = null,
+                         string? IrsaliyeNo = null);
 
 public record SevkiyatKalemiDto(string SeriNo, string UrunAd);
 
 public record SevkiyatDto(
     int Id, string? No, int MusteriId, string MusteriAd, int? SiparisId, string? SiparisNo, DateOnly Tarih, DateTimeOffset? Zaman,
     string Durum, string KargoFirmasi, string TakipNo, string Aciklama, DateTimeOffset? KargoZamani, DateTimeOffset? TeslimZamani,
-    DateTimeOffset OlusturmaZamani, string KullaniciAd, IReadOnlyList<SevkiyatKalemiDto> Kalemler, IReadOnlyList<string> Iadeler);
+    DateTimeOffset OlusturmaZamani, string KullaniciAd, IReadOnlyList<SevkiyatKalemiDto> Kalemler, IReadOnlyList<string> Iadeler,
+    string IrsaliyeNo = "");
 
 public record UretilebilirParcaDto(ParcaOzetDto Parca, int BirimAdet, int Serbest);
 
@@ -247,3 +254,5 @@ public record TakvimPlaniDto(int Id, DateOnly Tarih, ParcaOzetDto? Parca, int? A
 public record TakvimPlaniIstek(DateOnly Tarih, int? ParcaId = null, int? Adet = null, int? TedarikciId = null, string? Aciklama = null);
 
 public record TakvimGunuDto(DateOnly Tarih, IReadOnlyList<TakvimUrunuDto> Urunler, IReadOnlyList<TakvimPlaniDto> Planlar);
+
+public record KurlarDto(DateOnly Tarih, IReadOnlyDictionary<string, decimal> Kurlar);

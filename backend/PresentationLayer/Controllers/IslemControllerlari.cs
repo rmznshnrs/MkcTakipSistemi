@@ -109,6 +109,27 @@ public class SiparisController(ISiparisServisi siparis) : ControllerBase
     [HttpPut("{id:int}/siparis-no")]
     public Task<SiparisDto> SiparisNo(int id, SiparisNoIstek istek, CancellationToken ct) => siparis.SiparisNoAsync(id, istek, ct);
 
+    [HttpPost("{id:int}/dosya")]
+    [RequestSizeLimit(SiparisServisi.EnBuyukDosya + 1024 * 1024)]
+    public async Task<SiparisDto> DosyaYukle(int id, IFormFile dosya, CancellationToken ct)
+    {
+        if (dosya.Length > SiparisServisi.EnBuyukDosya)
+            throw new IsKuraliHatasi("Dosya en fazla 10 MB olabilir.");
+        using var akis = new MemoryStream();
+        await dosya.CopyToAsync(akis, ct);
+        return await siparis.DosyaYukleAsync(id, dosya.FileName, dosya.ContentType, akis.ToArray(), User.KullaniciId(), ct);
+    }
+
+    [HttpGet("{id:int}/dosya/{dosyaId:int}")]
+    public async Task<IActionResult> DosyaGetir(int id, int dosyaId, CancellationToken ct)
+    {
+        var d = await siparis.DosyaGetirAsync(id, dosyaId, ct);
+        return File(d.Icerik, d.IcerikTuru, d.Ad);
+    }
+
+    [HttpDelete("{id:int}/dosya/{dosyaId:int}")]
+    public Task<SiparisDto> DosyaSil(int id, int dosyaId, CancellationToken ct) => siparis.DosyaSilAsync(id, dosyaId, ct);
+
     [HttpGet("{id:int}/urunler")]
     public Task<List<SiparisUrunuDto>> Urunler(int id, CancellationToken ct) => siparis.UrunlerAsync(id, ct);
 
@@ -150,6 +171,9 @@ public class SevkiyatController(ISevkiyatServisi sevkiyat) : ControllerBase
         var s = await sevkiyat.OlusturAsync(istek, User.KullaniciId(), ct);
         return Created($"/api/sevkiyat/{s.Id}", s);
     }
+
+    [HttpPut("{id:int}/irsaliye")]
+    public Task<SevkiyatDto> Irsaliye(int id, SevkiyatNoIstek istek, CancellationToken ct) => sevkiyat.IrsaliyeAsync(id, istek.No, ct);
 
     [HttpPut("{id:int}/kargo")]
     public Task<SevkiyatDto> Kargo(int id, KargoIstek istek, CancellationToken ct) => sevkiyat.KargoAsync(id, istek, ct);

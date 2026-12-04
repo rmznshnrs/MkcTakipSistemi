@@ -68,7 +68,7 @@ public class EszamanliIsKuraliTestleri(TestVeritabani vt) : IAsyncLifetime
         Assert.IsType<YetersizStokHatasi>(Assert.Single(sonuclar, s => s is not null));
         Assert.Equal(0, await DiyotKalani());
         await using var db = vt.YeniContext();
-        Assert.Equal(["SN-IP-0001"], await db.Uretimler.Select(u => u.SeriNo).ToListAsync());
+        Assert.Equal(["SN-IP-001"], await db.Uretimler.Select(u => u.SeriNo).ToListAsync());
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class EszamanliIsKuraliTestleri(TestVeritabani vt) : IAsyncLifetime
             UretimServisi(db1).UretAsync(_urunId, 2, _kullaniciId),
             UretimServisi(db2).UretAsync(_urunId, 2, _kullaniciId));
 
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002", "SN-IP-0003", "SN-IP-0004"],
+        Assert.Equal(["SN-IP-001", "SN-IP-002", "SN-IP-003", "SN-IP-004"],
                      sonuclar.SelectMany(s => s.SeriNolar).Order());
         Assert.Equal(6, await DiyotKalani());
         await using var db = vt.YeniContext();
@@ -99,14 +99,14 @@ public class EszamanliIsKuraliTestleri(TestVeritabani vt) : IAsyncLifetime
                 return;
             vt.Kanca.Oncesi = null;
             await using var araya = vt.YeniContext();
-            araya.Uretimler.Add(new Uretim { UrunId = _urunId, SeriNo = "SN-IP-0001", OlusturanKullaniciId = _kullaniciId });
+            araya.Uretimler.Add(new Uretim { UrunId = _urunId, SeriNo = "SN-IP-001", OlusturanKullaniciId = _kullaniciId });
             await araya.SaveChangesAsync();
         };
 
         await using var db1 = vt.YeniContext();
         var s = await UretimServisi(db1).UretAsync(_urunId, 1, _kullaniciId);
 
-        Assert.Equal(["SN-IP-0002"], s.SeriNolar);
+        Assert.Equal(["SN-IP-002"], s.SeriNolar);
         Assert.Equal(9, await DiyotKalani());
         await using var db = vt.YeniContext();
         Assert.Equal(1, await db.UretimTuketimleri.Select(t => t.UretimId).Distinct().CountAsync());
@@ -144,8 +144,8 @@ public class EszamanliIsKuraliTestleri(TestVeritabani vt) : IAsyncLifetime
         await using var db1 = vt.YeniContext();
         await using var db2 = vt.YeniContext();
         var sonuclar = await Task.WhenAll(
-            Dene(() => new SatisServisi(db1).SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"]), _kullaniciId)),
-            Dene(() => new SatisServisi(db2).SatAsync(new SatisIstek("Beta", ["SN-IP-0001"]), _kullaniciId)));
+            Dene(() => new SatisServisi(db1).SatAsync(new SatisIstek("Atlas", ["SN-IP-001"]), _kullaniciId)),
+            Dene(() => new SatisServisi(db2).SatAsync(new SatisIstek("Beta", ["SN-IP-001"]), _kullaniciId)));
 
         Assert.Equal(1, sonuclar.Count(s => s is null));
         Assert.IsType<SatisHatasi>(Assert.Single(sonuclar, s => s is not null));

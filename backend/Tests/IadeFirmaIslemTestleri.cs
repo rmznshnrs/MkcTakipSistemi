@@ -69,25 +69,25 @@ public class SatisIadeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Iade_alinan_urun_depoya_doner_ve_yeniden_satilir()
     {
         await Uretim.UretAsync(Urun.Id, 3, Kullanici.Id);
-        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001", "SN-IP-0002"], new(2026, 5, 1)), Kullanici.Id);
+        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001", "SN-IP-002"], new(2026, 5, 1)), Kullanici.Id);
 
-        var s = await Satis.IadeAlAsync(satis.SatisId, new SatisIadeIstek(["sn-ip-0002"], " Arızalı geldi "), Admin.Id);
-        Assert.Equal(["SN-IP-0002"], s.SeriNolar);
+        var s = await Satis.IadeAlAsync(satis.SatisId, new SatisIadeIstek(["sn-ip-002"], " Arızalı geldi "), Admin.Id);
+        Assert.Equal(["SN-IP-002"], s.SeriNolar);
 
         var g = Assert.Single(await Satis.SatisGecmisiAsync());
-        Assert.Equal(["SN-IP-0001"], g.SeriNolar);
-        Assert.Equal(["SN-IP-0002"], g.IadeEdilenler);
-        Assert.Single(await Satis.SatisGecmisiAsync("0002"));
+        Assert.Equal(["SN-IP-001"], g.SeriNolar);
+        Assert.Equal(["SN-IP-002"], g.IadeEdilenler);
+        Assert.Single(await Satis.SatisGecmisiAsync("002"));
 
-        var iz = (await Izleme.SeriIzleAsync("SN-IP-0002"))!;
+        var iz = (await Izleme.SeriIzleAsync("SN-IP-002"))!;
         Assert.Null(iz.Satis);
         var iade = Assert.Single(iz.Iadeler!);
         Assert.Equal(("Atlas", new DateOnly(2026, 5, 1), "Arızalı geldi", "Ad Min"), (iade.MusteriAd, iade.SatisTarihi, iade.Aciklama, iade.KullaniciAd));
-        Assert.Contains("SN-IP-0002", (await Izleme.LotIzleAsync("L-D-ESKI"))!.StoktakiUretimler.Select(u => u.SeriNo));
+        Assert.Contains("SN-IP-002", (await Izleme.LotIzleAsync("L-D-ESKI"))!.StoktakiUretimler.Select(u => u.SeriNo));
 
-        Assert.Equal("SN-IP-0002", (await Satis.SatilabilirAsync("SN-IP-0002")).SeriNo);
-        await Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-0002"], new(2026, 6, 1)), Kullanici.Id);
-        iz = (await Izleme.SeriIzleAsync("SN-IP-0002"))!;
+        Assert.Equal("SN-IP-002", (await Satis.SatilabilirAsync("SN-IP-002")).SeriNo);
+        await Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-002"], new(2026, 6, 1)), Kullanici.Id);
+        iz = (await Izleme.SeriIzleAsync("SN-IP-002"))!;
         Assert.Equal("Beta", iz.Satis!.MusteriAd);
         Assert.Equal("Atlas", Assert.Single(iz.Iadeler!).MusteriAd);
         var lot = (await Izleme.LotIzleAsync("L-D-ESKI"))!;
@@ -98,23 +98,23 @@ public class SatisIadeTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Kurallar_ve_hepsi_ya_da_hicbiri()
     {
         await Uretim.UretAsync(Urun.Id, 3, Kullanici.Id);
-        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001", "SN-IP-0002"]), Kullanici.Id);
+        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001", "SN-IP-002"]), Kullanici.Id);
 
-        await Assert.ThrowsAsync<YetkiHatasi>(() => Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-0001"], "x"), Kullanici.Id));
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-0001"], " "), Admin.Id));
+        await Assert.ThrowsAsync<YetkiHatasi>(() => Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-001"], "x"), Kullanici.Id));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-001"], " "), Admin.Id));
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Satis.IadeAlAsync(satis.SatisId, new([], "x"), Admin.Id));
-        await Assert.ThrowsAsync<BulunamadiHatasi>(() => Satis.IadeAlAsync(9999, new(["SN-IP-0001"], "x"), Admin.Id));
+        await Assert.ThrowsAsync<BulunamadiHatasi>(() => Satis.IadeAlAsync(9999, new(["SN-IP-001"], "x"), Admin.Id));
         var hata = await Assert.ThrowsAsync<IsKuraliHatasi>(() =>
-            Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-0001", "SN-IP-0003"], "x"), Admin.Id));
-        Assert.Contains("SN-IP-0003", hata.Message);
+            Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-001", "SN-IP-003"], "x"), Admin.Id));
+        Assert.Contains("SN-IP-003", hata.Message);
         Assert.Equal(0, await Db.SatisIadeleri.CountAsync());
         Assert.Equal(2, await Db.SatisKalemleri.CountAsync());
 
-        await Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-0001", "SN-IP-0002"], "Sipariş iptal"), Admin.Id);
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-0001"], "x"), Admin.Id));
+        await Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-001", "SN-IP-002"], "Sipariş iptal"), Admin.Id);
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-001"], "x"), Admin.Id));
         var g = Assert.Single(await Satis.SatisGecmisiAsync());
         Assert.Empty(g.SeriNolar);
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002"], g.IadeEdilenler);
+        Assert.Equal(["SN-IP-001", "SN-IP-002"], g.IadeEdilenler);
         Assert.DoesNotContain(await Izleme.SonHareketlerAsync(), h => h.Tur == "satis");
     }
 }
@@ -126,17 +126,17 @@ public class IslemGecmisiTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         var islemler = new IslemGecmisiServisi(Db);
         await Uretim.UretAsync(Urun.Id, 3, Kullanici.Id);
-        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-0001"]), Kullanici.Id);
-        await Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-0001"], "Arızalı"), Admin.Id);
+        var satis = await Satis.SatAsync(new SatisIstek("Atlas", ["SN-IP-001"]), Kullanici.Id);
+        await Satis.IadeAlAsync(satis.SatisId, new(["SN-IP-001"], "Arızalı"), Admin.Id);
         await Duzeltme.DuzeltAsync(new StokDuzeltmeIstek(LedLot.Id, -2, "Fire", "Kırıldı"), Admin.Id);
-        await Uretim.HurdayaAyirAsync(new UretimHurdaIstek(["SN-IP-0002", "SN-IP-0003"], "Hurda", "Düştü"), Admin.Id);
+        await Uretim.HurdayaAyirAsync(new UretimHurdaIstek(["SN-IP-002", "SN-IP-003"], "Hurda", "Düştü"), Admin.Id);
 
         var hepsi = await islemler.IslemlerAsync(Admin.Id);
         Assert.Equal(["duzeltme", "giris", "hurda", "iade", "satis", "uretim"], hepsi.Select(i => i.Tur).Distinct().Order());
         Assert.Equal(hepsi.OrderByDescending(i => i.Zaman).Select(i => i.Zaman), hepsi.Select(i => i.Zaman));
         var uretim = Assert.Single(hepsi, i => i.Tur == "uretim");
         Assert.Contains("3 adet", uretim.Aciklama);
-        Assert.Equal(("Depo Görevlisi", "SN-IP-0001", "seri"), (uretim.KullaniciAd, uretim.Numara, uretim.NumaraTuru));
+        Assert.Equal(("Depo Görevlisi", "SN-IP-001", "seri"), (uretim.KullaniciAd, uretim.Numara, uretim.NumaraTuru));
         var hurda = Assert.Single(hepsi, i => i.Tur == "hurda");
         Assert.Contains("2 ürün", hurda.Aciklama);
         var duzeltme = Assert.Single(hepsi, i => i.Tur == "duzeltme");

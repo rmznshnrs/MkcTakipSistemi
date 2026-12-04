@@ -24,7 +24,7 @@ public class UretimSirasiTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         await Assert.ThrowsAsync<YetersizStokHatasi>(() => Uretim.UretAsync(Urun.Id, 4, Kullanici.Id));
 
         var s = await Sira.UretAsync(e.Id, new EmirUretIstek(), Kullanici.Id);
-        Assert.Equal(["SN-IP-0001", "SN-IP-0010"], new[] { s.SeriNolar[0], s.SeriNolar[^1] });
+        Assert.Equal(["SN-IP-001", "SN-IP-010"], new[] { s.SeriNolar[0], s.SeriNolar[^1] });
         var bitti = await Sira.GetirAsync(e.Id);
         Assert.Equal(("Tamamlandi", 10, 0), (bitti.Durum, bitti.Uretilen, bitti.Parcalar.Sum(p => p.Ayrilan)));
         Assert.Equal(10, bitti.SeriNolar.Count);
@@ -145,7 +145,7 @@ public class SiparisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     [Fact]
     public async Task Talep_urunleri_uretilince_kargoya_verilecek_olur_siparis_no_talepte()
     {
-        var s = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 3, ["SN-IP-0001"])],
+        var s = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 3, ["SN-IP-001"])],
             SiparisNo: " MS-1001 "), Kullanici.Id);
         Assert.Equal("MS-1001", s.SiparisNo);
         var k = s.Kalemler[0];
@@ -157,15 +157,15 @@ public class SiparisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         var sevkiyat = new SevkiyatServisi(Db);
         var otomatik = await sevkiyat.GetirAsync(uretilen.SevkiyatId!.Value);
         Assert.Equal(("Hazirlaniyor", "MS-1001"), (otomatik.Durum, otomatik.SiparisNo));
-        Assert.Equal(["SN-IP-0001", "SN-IP-0004"], otomatik.Kalemler.Select(x => x.SeriNo));
+        Assert.Equal(["SN-IP-001", "SN-IP-004"], otomatik.Kalemler.Select(x => x.SeriNo));
         Assert.Equal(depodaOnce + 1, (await new OzetServisi(Db, Stok).AnaSayfaAsync()).DepodaUrun);
         Assert.Equal("kargoya_verilecek", (await Siparis.GetirAsync(s.Id)).Durum);
-        var sv = await sevkiyat.KargoAsync(otomatik.Id, new KargoIstek("Aras Kargo", "777", ["SN-IP-0004"]));
+        var sv = await sevkiyat.KargoAsync(otomatik.Id, new KargoIstek("Aras Kargo", "777", ["SN-IP-004"]));
         Assert.Equal("kismen_gonderildi", (await Siparis.GetirAsync(s.Id)).Durum);
         Assert.Equal(depodaOnce, (await new OzetServisi(Db, Stok).AnaSayfaAsync()).DepodaUrun);
 
         var u = await Siparis.UrunlerAsync(s.Id);
-        Assert.Equal([("Kargoda", "SN-IP-0004"), ("Hazirlaniyor", "SN-IP-0001"), ("sirada", null)],
+        Assert.Equal([("Kargoda", "SN-IP-004"), ("Hazirlaniyor", "SN-IP-001"), ("sirada", null)],
             u.Select(x => (x.Durum, x.SeriNo)));
         Assert.Equal((sv.No, "Aras Kargo", "777"), (u[0].SevkiyatNo, u[0].KargoFirmasi, u[0].TakipNo));
         Assert.NotNull(u[0].UretimZamani);
@@ -229,22 +229,22 @@ public class SiparisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     [Fact]
     public async Task Kargo_bekleyen_urun_musteriye_gitmis_sayilmaz()
     {
-        var t = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 2, ["SN-IP-0001", "SN-IP-0002"])],
+        var t = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 2, ["SN-IP-001", "SN-IP-002"])],
             SiparisNo: "B-1"), Kullanici.Id);
         Assert.Equal("kargoya_verilecek", t.Durum);
         Assert.Empty(t.Kalemler[0].Kargolananlar!);
-        Assert.Null((await Izleme.SeriIzleAsync("SN-IP-0001"))!.Satis);
-        Assert.DoesNotContain(await Satis.SatisGecmisiAsync(musteriId: Musteri.Id), x => x.SeriNolar.Contains("SN-IP-0001"));
+        Assert.Null((await Izleme.SeriIzleAsync("SN-IP-001"))!.Satis);
+        Assert.DoesNotContain(await Satis.SatisGecmisiAsync(musteriId: Musteri.Id), x => x.SeriNolar.Contains("SN-IP-001"));
 
         var geri = new GeriCagirmaServisi(Db);
-        var g = Assert.Single(await geri.GeriCagirAsync(new GeriCagirmaIstek(["SN-IP-0001"], "Deneme"), Admin.Id));
+        var g = Assert.Single(await geri.GeriCagirAsync(new GeriCagirmaIstek(["SN-IP-001"], "Deneme"), Admin.Id));
         Assert.Equal("depoda", g.Durum);
         var sevkiyatlar = new SevkiyatServisi(Db);
         var bekleyen = Assert.Single(await sevkiyatlar.ListeAsync(durum: "Hazirlaniyor"));
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => sevkiyatlar.KargoAsync(bekleyen.Id, new KargoIstek("Aras Kargo", "1", ["SN-IP-0001"])));
-        await sevkiyatlar.KargoAsync(bekleyen.Id, new KargoIstek("Aras Kargo", "1", ["SN-IP-0002"]));
-        Assert.Equal(["SN-IP-0002"], (await Siparis.GetirAsync(t.Id)).Kalemler[0].Kargolananlar);
-        Assert.NotNull((await Izleme.SeriIzleAsync("SN-IP-0002"))!.Satis);
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => sevkiyatlar.KargoAsync(bekleyen.Id, new KargoIstek("Aras Kargo", "1", ["SN-IP-001"])));
+        await sevkiyatlar.KargoAsync(bekleyen.Id, new KargoIstek("Aras Kargo", "1", ["SN-IP-002"]));
+        Assert.Equal(["SN-IP-002"], (await Siparis.GetirAsync(t.Id)).Kalemler[0].Kargolananlar);
+        Assert.NotNull((await Izleme.SeriIzleAsync("SN-IP-002"))!.Satis);
     }
 
     [Fact]
@@ -262,11 +262,11 @@ public class SiparisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     public async Task Hazir_seri_ayrilir_eksik_siradan_uretilip_kaleme_gelir()
     {
         var s = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id,
-            [new SiparisKalemiIstek(Urun.Id, 5, ["sn-ip-0001", "SN-IP-0002"])], IstenenTarih: new(2026, 12, 15)), Kullanici.Id);
+            [new SiparisKalemiIstek(Urun.Id, 5, ["sn-ip-001", "SN-IP-002"])], IstenenTarih: new(2026, 12, 15)), Kullanici.Id);
         Assert.Equal(("SP-0001", "kargoya_verilecek"), (s.No, s.Durum));
         var k = Assert.Single(s.Kalemler);
         Assert.Equal((2, 0, 3), (k.Ayrilanlar.Count, k.Uretimde, k.Eksik));
-        Assert.Equal(["SN-IP-0003"], (await Siparis.HazirSerilerAsync(Urun.Id)).Select(h => h.SeriNo));
+        Assert.Equal(["SN-IP-003"], (await Siparis.HazirSerilerAsync(Urun.Id)).Select(h => h.SeriNo));
 
         var e = await Sira.EkleAsync(new UretimEmriIstek(Urun.Id, null, k.Id), Kullanici.Id);
         Assert.Equal((3, s.Tarih, "Atlas"), (e.Adet, e.TalepTarihi, e.MusteriAd));
@@ -278,24 +278,24 @@ public class SiparisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         await Sira.UretAsync(e.Id, new EmirUretIstek(2), Kullanici.Id);
         s = await Siparis.GetirAsync(s.Id);
         Assert.Equal("kargoya_verilecek", s.Durum);
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002", "SN-IP-0004", "SN-IP-0005", "SN-IP-0006"], s.Kalemler[0].Ayrilanlar);
-        Assert.Equal(["SN-IP-0003"], (await Siparis.HazirSerilerAsync(Urun.Id)).Select(h => h.SeriNo));
+        Assert.Equal(["SN-IP-001", "SN-IP-002", "SN-IP-004", "SN-IP-005", "SN-IP-006"], s.Kalemler[0].Ayrilanlar);
+        Assert.Equal(["SN-IP-003"], (await Siparis.HazirSerilerAsync(Urun.Id)).Select(h => h.SeriNo));
 
-        await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-0004"]), Kullanici.Id));
+        await Assert.ThrowsAsync<SatisHatasi>(() => Satis.SatAsync(new SatisIstek("Beta", ["SN-IP-004"]), Kullanici.Id));
         var bekleyen = Assert.Single(await new SevkiyatServisi(Db).ListeAsync(durum: "Hazirlaniyor"));
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002", "SN-IP-0004", "SN-IP-0005", "SN-IP-0006"], bekleyen.Kalemler.Select(x => x.SeriNo));
-        var giden = await new SevkiyatServisi(Db).KargoAsync(bekleyen.Id, new KargoIstek("Aras Kargo", "1", ["sn-ip-0004"], "SV-EL-1"));
+        Assert.Equal(["SN-IP-001", "SN-IP-002", "SN-IP-004", "SN-IP-005", "SN-IP-006"], bekleyen.Kalemler.Select(x => x.SeriNo));
+        var giden = await new SevkiyatServisi(Db).KargoAsync(bekleyen.Id, new KargoIstek("Aras Kargo", "1", ["sn-ip-004"], "SV-EL-1"));
         Assert.Equal(("SV-EL-1", "Kargoda"), (giden.No, giden.Durum));
-        Assert.Equal(["SN-IP-0004"], giden.Kalemler.Select(x => x.SeriNo));
+        Assert.Equal(["SN-IP-004"], giden.Kalemler.Select(x => x.SeriNo));
         var kalan = Assert.Single(await new SevkiyatServisi(Db).ListeAsync(durum: "Hazirlaniyor"));
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002", "SN-IP-0005", "SN-IP-0006"], kalan.Kalemler.Select(x => x.SeriNo));
+        Assert.Equal(["SN-IP-001", "SN-IP-002", "SN-IP-005", "SN-IP-006"], kalan.Kalemler.Select(x => x.SeriNo));
         Assert.Null(kalan.No);
         s = await Siparis.GetirAsync(s.Id);
         Assert.Equal("kismen_gonderildi", s.Durum);
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => new SevkiyatServisi(Db).KargoAsync(kalan.Id, new KargoIstek("Aras Kargo", "2", ["SN-IP-0004"])));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => new SevkiyatServisi(Db).KargoAsync(kalan.Id, new KargoIstek("Aras Kargo", "2", ["SN-IP-004"])));
         await new SevkiyatServisi(Db).KargoAsync(kalan.Id, new KargoIstek("Aras Kargo", "2"));
         s = await Siparis.GetirAsync(s.Id);
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002", "SN-IP-0004", "SN-IP-0005", "SN-IP-0006"], s.Kalemler[0].Gonderilenler);
+        Assert.Equal(["SN-IP-001", "SN-IP-002", "SN-IP-004", "SN-IP-005", "SN-IP-006"], s.Kalemler[0].Gonderilenler);
         Assert.Equal("tamamlandi", s.Durum);
         Assert.Empty(await Siparis.ListeAsync(Musteri.Id, acik: true));
     }
@@ -303,27 +303,27 @@ public class SiparisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     [Fact]
     public async Task Ayrilmis_seri_baska_kaleme_ayrilamaz_birakilinca_serbest()
     {
-        var a = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 1, ["SN-IP-0001"])]), Kullanici.Id);
+        var a = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 1, ["SN-IP-001"])]), Kullanici.Id);
         var b = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 2)]), Kullanici.Id);
         Assert.Equal("SP-0002", b.No);
         var kb = b.Kalemler[0].Id;
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-0001"])));
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-0002", "SN-IP-0003", "SN-IP-0001"])));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-001"])));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-002", "SN-IP-003", "SN-IP-001"])));
 
-        a = await Siparis.SeriBirakAsync(a.Kalemler[0].Id, "SN-IP-0001");
+        a = await Siparis.SeriBirakAsync(a.Kalemler[0].Id, "SN-IP-001");
         Assert.Empty(a.Kalemler[0].Ayrilanlar);
-        b = await Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-0001", "SN-IP-0002"]));
+        b = await Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-001", "SN-IP-002"]));
         Assert.Equal("kargoya_verilecek", b.Durum);
         var bekleyen = Assert.Single(await new SevkiyatServisi(Db).ListeAsync(durum: "Hazirlaniyor"));
         Assert.Equal(b.Id, bekleyen.SiparisId);
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002"], bekleyen.Kalemler.Select(x => x.SeriNo));
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-0003"])));
+        Assert.Equal(["SN-IP-001", "SN-IP-002"], bekleyen.Kalemler.Select(x => x.SeriNo));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.SeriAyirAsync(kb, new SeriAyirIstek(["SN-IP-003"])));
     }
 
     [Fact]
     public async Task Iptal_ayrilanlari_birakir_bekleyen_uretimi_kapatir()
     {
-        var s = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 4, ["SN-IP-0001"])]), Kullanici.Id);
+        var s = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 4, ["SN-IP-001"])]), Kullanici.Id);
         var e = await Sira.EkleAsync(new UretimEmriIstek(Urun.Id, null, s.Kalemler[0].Id), Kullanici.Id);
         s = await Siparis.IptalAsync(s.Id, Kullanici.Id);
         Assert.Equal(("iptal", 0), (s.Durum, s.Kalemler[0].Ayrilanlar.Count));
@@ -340,7 +340,7 @@ public class SiparisTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.OlusturAsync(
             new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 1), new SiparisKalemiIstek(Urun.Id, 2)]), Kullanici.Id));
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.OlusturAsync(
-            new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 1, ["SN-IP-0001", "SN-IP-0002"])]), Kullanici.Id));
+            new SiparisIstek(Musteri.Id, [new SiparisKalemiIstek(Urun.Id, 1, ["SN-IP-001", "SN-IP-002"])]), Kullanici.Id));
         await Assert.ThrowsAsync<BulunamadiHatasi>(() => Siparis.OlusturAsync(
             new SiparisIstek(-1, [new SiparisKalemiIstek(Urun.Id, 1)]), Kullanici.Id));
     }
@@ -359,7 +359,7 @@ public class SevkiyatTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         Sevkiyat = new SevkiyatServisi(Db);
         await Uretim.UretAsync(Urun.Id, 4, Kullanici.Id);
         Sp = await Siparis.OlusturAsync(new SiparisIstek(Musteri.Id,
-            [new SiparisKalemiIstek(Urun.Id, 3, ["SN-IP-0001", "SN-IP-0002", "SN-IP-0003"])]), Kullanici.Id);
+            [new SiparisKalemiIstek(Urun.Id, 3, ["SN-IP-001", "SN-IP-002", "SN-IP-003"])]), Kullanici.Id);
     }
 
     [Fact]
@@ -367,14 +367,14 @@ public class SevkiyatTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         var s1 = Assert.Single(await Sevkiyat.ListeAsync(durum: "Hazirlaniyor"));
         Assert.Equal((null, "Hazirlaniyor", null, "Atlas"), (s1.No, s1.Durum, s1.SiparisNo, s1.MusteriAd));
-        Assert.Equal(["SN-IP-0001", "SN-IP-0002", "SN-IP-0003"], s1.Kalemler.Select(k => k.SeriNo));
+        Assert.Equal(["SN-IP-001", "SN-IP-002", "SN-IP-003"], s1.Kalemler.Select(k => k.SeriNo));
         Assert.Equal("4500123", (await Siparis.SiparisNoAsync(Sp.Id, new SiparisNoIstek("  4500123  "))).SiparisNo);
         Assert.Equal("4500123", (await Sevkiyat.GetirAsync(s1.Id)).SiparisNo);
         Assert.Equal([s1.Id], (await Sevkiyat.ListeAsync("45001")).Select(x => x.Id));
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Siparis.SiparisNoAsync(Sp.Id, new SiparisNoIstek(new string('x', 51))));
         Assert.Equal("kargoya_verilecek", (await Siparis.GetirAsync(Sp.Id)).Durum);
 
-        s1 = await Sevkiyat.KargoAsync(s1.Id, new KargoIstek("Yurtiçi Kargo", "123456", ["SN-IP-0001"]));
+        s1 = await Sevkiyat.KargoAsync(s1.Id, new KargoIstek("Yurtiçi Kargo", "123456", ["SN-IP-001"]));
         Assert.Equal(((string?)null, "Kargoda", "Yurtiçi Kargo", "123456"), (s1.No, s1.Durum, s1.KargoFirmasi, s1.TakipNo));
         s1 = await Sevkiyat.NoAsync(s1.Id, new SevkiyatNoIstek("  KRG-1 "));
         Assert.Equal("KRG-1", s1.No);
@@ -384,13 +384,13 @@ public class SevkiyatTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         Assert.Equal(("KRG-1", "TeslimEdildi"), (s1.No, s1.Durum));
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.TeslimAsync(s1.Id));
         var kalan = Assert.Single(await Sevkiyat.ListeAsync(durum: "Hazirlaniyor"));
-        Assert.Equal(["SN-IP-0002", "SN-IP-0003"], kalan.Kalemler.Select(k => k.SeriNo));
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.KargoAsync(kalan.Id, new KargoIstek("Aras Kargo", "999", ["SN-IP-0003"], "krg-1")));
-        var s2 = await Sevkiyat.KargoAsync(kalan.Id, new KargoIstek("Aras Kargo", "999", ["SN-IP-0003"], "KRG-2"));
+        Assert.Equal(["SN-IP-002", "SN-IP-003"], kalan.Kalemler.Select(k => k.SeriNo));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.KargoAsync(kalan.Id, new KargoIstek("Aras Kargo", "999", ["SN-IP-003"], "krg-1")));
+        var s2 = await Sevkiyat.KargoAsync(kalan.Id, new KargoIstek("Aras Kargo", "999", ["SN-IP-003"], "KRG-2"));
         Assert.Equal(("KRG-2", "Kargoda"), (s2.No, s2.Durum));
-        Assert.Equal(["SN-IP-0003"], s2.Kalemler.Select(k => k.SeriNo));
+        Assert.Equal(["SN-IP-003"], s2.Kalemler.Select(k => k.SeriNo));
         var s3 = Assert.Single(await Sevkiyat.ListeAsync(durum: "Hazirlaniyor"));
-        Assert.Equal(["SN-IP-0002"], s3.Kalemler.Select(k => k.SeriNo));
+        Assert.Equal(["SN-IP-002"], s3.Kalemler.Select(k => k.SeriNo));
         s3 = await Sevkiyat.TeslimAsync(s3.Id);
         Assert.Equal(((string?)null, "TeslimEdildi"), (s3.No, s3.Durum));
         Assert.Equal("tamamlandi", (await Siparis.GetirAsync(Sp.Id)).Durum);
@@ -403,12 +403,12 @@ public class SevkiyatTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     [Fact]
     public async Task Ayrilmamis_ya_da_gonderilmis_urun_gonderilemez()
     {
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.OlusturAsync(new SevkiyatIstek(Sp.Id, ["SN-IP-0004"]), Kullanici.Id));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.OlusturAsync(new SevkiyatIstek(Sp.Id, ["SN-IP-004"]), Kullanici.Id));
         var s = Assert.Single(await Sevkiyat.ListeAsync(durum: "Hazirlaniyor"));
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.OlusturAsync(new SevkiyatIstek(Sp.Id, ["SN-IP-0001"]), Kullanici.Id));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.OlusturAsync(new SevkiyatIstek(Sp.Id, ["SN-IP-001"]), Kullanici.Id));
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.OlusturAsync(new SevkiyatIstek(Sp.Id, []), Kullanici.Id));
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.KargoAsync(s.Id, new KargoIstek("", "")));
-        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.KargoAsync(s.Id, new KargoIstek("Aras Kargo", "1", ["SN-IP-0004"])));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => Sevkiyat.KargoAsync(s.Id, new KargoIstek("Aras Kargo", "1", ["SN-IP-004"])));
     }
 }
 
@@ -505,7 +505,7 @@ public class OzetTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
         using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(icerik));
         Assert.Equal(["Özet", "Talepler", "Üretim Sırası", "Üretim", "Sevkiyat", "Mal Girişi", "Parça Stoğu", "Geri Çağırmalar"],
                      wb.Worksheets.Select(w => w.Name));
-        Assert.Equal("SN-IP-0002", wb.Worksheet("Üretim").Cell(2, 1).GetString());
+        Assert.Equal("SN-IP-002", wb.Worksheet("Üretim").Cell(2, 1).GetString());
         await Assert.ThrowsAsync<IsKuraliHatasi>(() => rapor.ExcelAsync(2));
     }
 }

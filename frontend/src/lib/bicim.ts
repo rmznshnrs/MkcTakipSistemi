@@ -44,3 +44,11 @@ export function yakinMi(zaman: string | null | undefined, gun = YAKIN_GUN) {
   if (!zaman) return true;
   return Date.now() - new Date(zaman).getTime() <= gun * 86_400_000;
 }
+
+export function sayiMetni(n: number) {
+  return n.toLocaleString("tr-TR", { maximumFractionDigits: 4 });
+}
+
+export function para(n: number, birim: string) {
+  return `${n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ${birim === "TRY" ? "TL" : birim}`;
+}

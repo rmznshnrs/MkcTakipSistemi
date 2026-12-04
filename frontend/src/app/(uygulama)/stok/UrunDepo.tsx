@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import Mesaj, { type MesajBilgisi } from "@/components/Mesaj";
 import { useAdminMi } from "@/components/Oturum";
-import { ApiHatasi, uretim, type HurdaTuru } from "@/lib/api";
+import { ApiHatasi, hurdaAdi, uretim, type HurdaTuru } from "@/lib/api";
 import { icerir, tarihSaat } from "@/lib/bicim";
 import { useVeri } from "@/lib/kancalar";
 import { seriAdresi } from "@/lib/adres";
@@ -13,6 +13,7 @@ export default function UrunDepo({ urunId, degisti }: { urunId: number; degisti?
   const admin = useAdminMi();
   const { veri: liste, hata, yenile } = useVeri(() => uretim.gecmis(undefined, urunId), [urunId]);
   const depoda = liste?.filter((u) => (!u.musteriAd || u.kargoyaVerilecek) && !u.hurda) ?? [];
+  const ayrilanlar = liste?.filter((u) => u.hurda) ?? [];
 
   const [ara, setAra] = useState("");
   const gorunen = depoda.filter((u) => icerir(u.seriNo, ara.trim()));
@@ -72,6 +73,7 @@ export default function UrunDepo({ urunId, degisti }: { urunId: number; degisti?
             onChange={(e) => setAra(e.target.value)}
           />
           <div className="depo-liste">
+            <div className="depo-baslik"><span>Seri No</span><span>Üretim Tarihi</span></div>
             {admin && gorunen.length > 1 && (
               <label className="depo-oge depo-oge--hepsi">
                 <input type="checkbox" checked={hepsiSecili} onChange={hepsiniDegistir} />
@@ -120,6 +122,35 @@ export default function UrunDepo({ urunId, degisti }: { urunId: number; degisti?
             {secili.length ? `${secili.length} Ürünü Ayır` : "Ayır"}
           </button>
         </form>
+      )}
+      {ayrilanlar.length > 0 && (
+        <>
+          <h3>Hurda / kayıp <span className="rozet rozet--kucuk">{ayrilanlar.length}</span></h3>
+          <div className="tablo-kap">
+            <table className="tablo tablo--sik">
+              <thead>
+                <tr>
+                  <th>Seri No</th>
+                  <th>Tür</th>
+                  <th>Açıklama</th>
+                  <th>Tarih</th>
+                  <th>İşlemi Yapan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ayrilanlar.map((u) => (
+                  <tr key={u.uretimId}>
+                    <td className="mono"><Link href={seriAdresi(u.seriNo)}>{u.seriNo}</Link></td>
+                    <td>{hurdaAdi(u.hurda!.tur)}</td>
+                    <td>{u.hurda!.aciklama}</td>
+                    <td className="hucre-dar">{tarihSaat(u.hurda!.zaman)}</td>
+                    <td>{u.hurda!.kullaniciAd}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

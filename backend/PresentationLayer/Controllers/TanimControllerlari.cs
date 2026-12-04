@@ -79,8 +79,11 @@ public class UrunlerController(ITanimServisi tanim) : ControllerBase
 
 [ApiController]
 [Route("api")]
-public class ListelerController(ITanimServisi tanim) : ControllerBase
+public class ListelerController(ITanimServisi tanim, IKurServisi kur) : ControllerBase
 {
+    [HttpGet("kurlar")]
+    public Task<KurlarDto> Kurlar(CancellationToken ct) => kur.GuncelAsync(ct);
+
     [HttpGet("tedarikciler")]
     public Task<List<IletisimDto>> Tedarikciler(CancellationToken ct) => tanim.TedarikcilerAsync(ct);
 

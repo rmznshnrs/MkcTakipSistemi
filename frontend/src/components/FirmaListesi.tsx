@@ -83,6 +83,8 @@ function FirmaFormu({ tur, firma, kaydedildi }: { tur: Tur; firma: Iletisim | nu
   const [telefon, setTelefon] = useState(firma?.telefon ?? "");
   const [eposta, setEposta] = useState(firma?.eposta ?? "");
   const [adresMetni, setAdresMetni] = useState(firma?.adres ?? "");
+  const [vergiNo, setVergiNo] = useState(firma?.vergiNo ?? "");
+  const [vergiDairesi, setVergiDairesi] = useState(firma?.vergiDairesi ?? "");
   const [mesaj, setMesaj] = useState<MesajBilgisi | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
   const baslik = tur === "musteri" ? "müşteri" : "tedarikçi";
@@ -92,7 +94,10 @@ function FirmaFormu({ tur, firma, kaydedildi }: { tur: Tur; firma: Iletisim | nu
     setMesaj(null);
     setBekliyor(true);
     try {
-      const istek = { ad: ad.trim(), telefon: telefon.trim(), eposta: eposta.trim(), adres: adresMetni.trim() };
+      const istek = {
+        ad: ad.trim(), telefon: telefon.trim(), eposta: eposta.trim(), adres: adresMetni.trim(),
+        ...(tur === "musteri" && { vergiNo: vergiNo.trim(), vergiDairesi: vergiDairesi.trim() }),
+      };
       const f =
         tur === "musteri"
           ? await (firma ? firmalar.musteriGuncelle(firma.id, istek) : firmalar.musteriEkle(istek))
@@ -131,6 +136,20 @@ function FirmaFormu({ tur, firma, kaydedildi }: { tur: Tur; firma: Iletisim | nu
         <textarea id="firma-adres" className="girdi girdi--cok-satir" maxLength={500} rows={3}
           value={adresMetni} onChange={(e) => setAdresMetni(e.target.value)} />
       </div>
+      {tur === "musteri" && (
+        <div className="izgara-2">
+          <div className="alan">
+            <label htmlFor="firma-vergi-no">Vergi Kimlik No</label>
+            <input id="firma-vergi-no" className="girdi girdi--mono" inputMode="numeric" maxLength={11} autoComplete="off"
+              value={vergiNo} onChange={(e) => setVergiNo(e.target.value.replace(/\D/g, ""))} />
+          </div>
+          <div className="alan">
+            <label htmlFor="firma-vergi-dairesi">Vergi Dairesi</label>
+            <input id="firma-vergi-dairesi" className="girdi" maxLength={100} autoComplete="off"
+              value={vergiDairesi} onChange={(e) => setVergiDairesi(e.target.value)} />
+          </div>
+        </div>
+      )}
       <div className="kart-alt">
         <span />
         <button type="submit" className="btn" disabled={bekliyor}>Kaydet</button>

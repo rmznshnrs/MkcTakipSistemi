@@ -44,8 +44,8 @@ public class LotNumarasiTestleri(TestVeritabani vt) : IsKuraliTesti(vt)
     {
         await Uretim.UretAsync(Urun.Id, 2, Kullanici.Id);
         var h = (await Izleme.SonHareketlerAsync()).Single(x => x.Tur == "uretim");
-        Assert.Equal(("SN-IP-0001", "seri"), (h.NumaraIlk, h.NumaraTuru));
-        Assert.Equal(("İndikatör Paneli · 2 adet", "SN-IP-0001 … SN-IP-0002"), (h.Aciklama, h.Numara));
+        Assert.Equal(("SN-IP-001", "seri"), (h.NumaraIlk, h.NumaraTuru));
+        Assert.Equal(("İndikatör Paneli · 2 adet", "SN-IP-001 … SN-IP-002"), (h.Aciklama, h.Numara));
     }
 
     private static (string?, string?) Sonuc(NumaraAramaDto d) => (d.Tur, d.Deger);

@@ -8,6 +8,8 @@ public class Musteri
     public string Eposta { get; set; } = "";
     public string Adres { get; set; } = "";
     public string Iletisim { get; private set; } = "";
+    public string VergiNo { get; set; } = "";
+    public string VergiDairesi { get; set; } = "";
 
     public List<Satis> Satislar { get; set; } = [];
     public List<Siparis> Siparisler { get; set; } = [];

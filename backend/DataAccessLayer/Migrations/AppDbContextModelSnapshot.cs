@@ -112,6 +112,16 @@ namespace DataAccessLayer.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("VergiDairesi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VergiNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Ad")
@@ -146,6 +156,11 @@ namespace DataAccessLayer.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("Kutu")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("MinStok")
                         .HasColumnType("int");
 
@@ -177,6 +192,11 @@ namespace DataAccessLayer.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("IrsaliyeNo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("KargoFirmasi")
                         .IsRequired()
@@ -378,6 +398,49 @@ namespace DataAccessLayer.Migrations
                     b.ToTable("Siparis", (string)null);
                 });
 
+            modelBuilder.Entity("EntityLayer.Concrete.SiparisDosyasi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("Boyut")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("Icerik")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("IcerikTuru")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SiparisId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("YuklemeZamani")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("YukleyenKullaniciId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiparisId");
+
+                    b.HasIndex("YukleyenKullaniciId");
+
+                    b.ToTable("SiparisDosyasi", (string)null);
+                });
+
             modelBuilder.Entity("EntityLayer.Concrete.SiparisKalemi", b =>
                 {
                     b.Property<int>("Id")
@@ -464,6 +527,10 @@ namespace DataAccessLayer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("BirimMaliyet")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<bool>("GeriCagrildi")
                         .HasColumnType("bit");
 
@@ -476,6 +543,10 @@ namespace DataAccessLayer.Migrations
                     b.Property<int>("KalanAdet")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("Kur")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<string>("LotNo")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -486,6 +557,11 @@ namespace DataAccessLayer.Migrations
 
                     b.Property<DateTimeOffset>("OlusturmaZamani")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ParaBirimi")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<int>("ParcaId")
                         .HasColumnType("int");
@@ -657,8 +733,8 @@ namespace DataAccessLayer.Migrations
 
                     b.Property<string>("SeriNo")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<int?>("SiparisKalemiId")
                         .HasColumnType("int");
@@ -857,15 +933,37 @@ namespace DataAccessLayer.Migrations
                     b.Property<bool>("Aktif")
                         .HasColumnType("bit");
 
+                    b.Property<decimal?>("KdvOrani")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<string>("Kod")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<decimal?>("Kur")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("MusteriUrunKodu")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ParaBirimi")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal?>("SatisFiyati")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<string>("SeriOneki")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.HasKey("Id");
 
@@ -1077,6 +1175,25 @@ namespace DataAccessLayer.Migrations
                     b.Navigation("Musteri");
 
                     b.Navigation("OlusturanKullanici");
+                });
+
+            modelBuilder.Entity("EntityLayer.Concrete.SiparisDosyasi", b =>
+                {
+                    b.HasOne("EntityLayer.Concrete.Siparis", "Siparis")
+                        .WithMany("Dosyalar")
+                        .HasForeignKey("SiparisId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EntityLayer.Concrete.Kullanici", "YukleyenKullanici")
+                        .WithMany()
+                        .HasForeignKey("YukleyenKullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Siparis");
+
+                    b.Navigation("YukleyenKullanici");
                 });
 
             modelBuilder.Entity("EntityLayer.Concrete.SiparisKalemi", b =>
@@ -1367,6 +1484,8 @@ namespace DataAccessLayer.Migrations
 
             modelBuilder.Entity("EntityLayer.Concrete.Siparis", b =>
                 {
+                    b.Navigation("Dosyalar");
+
                     b.Navigation("Kalemler");
 
                     b.Navigation("Sevkiyatlar");

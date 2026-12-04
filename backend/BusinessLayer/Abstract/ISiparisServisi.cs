@@ -7,6 +7,12 @@ public interface ISiparisServisi
 
     Task<SiparisDto> GetirAsync(int id, CancellationToken ct = default);
 
+    Task<SiparisDto> DosyaYukleAsync(int siparisId, string ad, string icerikTuru, byte[] icerik, int kullaniciId, CancellationToken ct = default);
+
+    Task<DosyaIcerigiDto> DosyaGetirAsync(int siparisId, int dosyaId, CancellationToken ct = default);
+
+    Task<SiparisDto> DosyaSilAsync(int siparisId, int dosyaId, CancellationToken ct = default);
+
     Task<List<SiparisUrunuDto>> UrunlerAsync(int id, CancellationToken ct = default);
 
     Task<SiparisDto> SiparisNoAsync(int id, SiparisNoIstek istek, CancellationToken ct = default);

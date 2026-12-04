@@ -27,6 +27,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UretimEmri> UretimEmirleri => Set<UretimEmri>();
     public DbSet<UretimEmriParcasi> UretimEmriParcalari => Set<UretimEmriParcasi>();
     public DbSet<TakvimPlani> TakvimPlanlari => Set<TakvimPlani>();
+    public DbSet<SiparisDosyasi> SiparisDosyalari => Set<SiparisDosyasi>();
 
     private const string IletisimSql = "CONCAT_WS(N' · ', NULLIF([Telefon], N''), NULLIF([Eposta], N''), NULLIF([Adres], N''))";
 
@@ -48,6 +49,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ToTable("Parca", t => t.HasCheckConstraint("CK_Parca_MinStok", "[MinStok] >= 0"));
             e.Property(x => x.Kod).HasMaxLength(50);
             e.Property(x => x.Ad).HasMaxLength(200);
+            e.Property(x => x.Kutu).HasMaxLength(100);
             e.Property(x => x.Aciklama).HasMaxLength(500);
             e.HasIndex(x => x.Kod).IsUnique();
         });
@@ -75,6 +77,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.LotNo).HasMaxLength(100);
             e.Property(x => x.TedarikciLotNo).HasMaxLength(100);
             e.HasIndex(x => x.TedarikciLotNo);
+            e.Property(x => x.BirimMaliyet).HasPrecision(18, 4);
+            e.Property(x => x.ParaBirimi).HasMaxLength(3);
+            e.Property(x => x.Kur).HasPrecision(18, 4);
             e.Property(x => x.SiparisNo).HasMaxLength(100);
             e.Property(x => x.RowVersion).IsRowVersion();
             e.HasIndex(x => x.LotNo).IsUnique();
@@ -89,7 +94,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ToTable("Urun");
             e.Property(x => x.Kod).HasMaxLength(50);
             e.Property(x => x.Ad).HasMaxLength(200);
-            e.Property(x => x.SeriOneki).HasMaxLength(20);
+            e.Property(x => x.SeriOneki).HasMaxLength(60);
+            e.Property(x => x.MusteriUrunKodu).HasMaxLength(100);
+            e.Property(x => x.SatisFiyati).HasPrecision(18, 4);
+            e.Property(x => x.KdvOrani).HasPrecision(5, 2);
+            e.Property(x => x.ParaBirimi).HasMaxLength(3);
+            e.Property(x => x.Kur).HasPrecision(18, 4);
             e.Property(x => x.Aciklama).HasMaxLength(500);
             e.HasIndex(x => x.Kod).IsUnique();
             e.HasIndex(x => x.SeriOneki).IsUnique();
@@ -107,7 +117,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         m.Entity<Uretim>(e =>
         {
             e.ToTable("Uretim");
-            e.Property(x => x.SeriNo).HasMaxLength(50);
+            e.Property(x => x.SeriNo).HasMaxLength(80);
             e.HasIndex(x => x.SeriNo).IsUnique();
             e.HasOne(x => x.Urun).WithMany(u => u.Uretimler).HasForeignKey(x => x.UrunId);
             e.HasOne(x => x.OlusturanKullanici).WithMany().HasForeignKey(x => x.OlusturanKullaniciId);
@@ -125,6 +135,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.SiparisNo);
             e.HasOne(x => x.Musteri).WithMany(mu => mu.Siparisler).HasForeignKey(x => x.MusteriId);
             e.HasOne(x => x.OlusturanKullanici).WithMany().HasForeignKey(x => x.OlusturanKullaniciId);
+        });
+
+        m.Entity<SiparisDosyasi>(e =>
+        {
+            e.ToTable("SiparisDosyasi");
+            e.Property(x => x.Ad).HasMaxLength(255);
+            e.Property(x => x.IcerikTuru).HasMaxLength(100);
+            e.HasOne(x => x.Siparis).WithMany(s => s.Dosyalar).HasForeignKey(x => x.SiparisId);
+            e.HasOne(x => x.YukleyenKullanici).WithMany().HasForeignKey(x => x.YukleyenKullaniciId);
         });
 
         m.Entity<SiparisKalemi>(e =>
@@ -182,6 +201,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Telefon).HasMaxLength(50);
             e.Property(x => x.Eposta).HasMaxLength(200);
             e.Property(x => x.Adres).HasMaxLength(500);
+            e.Property(x => x.VergiNo).HasMaxLength(20);
+            e.Property(x => x.VergiDairesi).HasMaxLength(100);
             e.Property(x => x.Iletisim).HasComputedColumnSql(IletisimSql);
             e.HasIndex(x => x.Ad).IsUnique();
         });
@@ -192,6 +213,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.No).HasMaxLength(20);
             e.HasIndex(x => x.No).IsUnique();
             e.Property(x => x.KargoFirmasi).HasMaxLength(100);
+            e.Property(x => x.IrsaliyeNo).HasMaxLength(100);
             e.Property(x => x.TakipNo).HasMaxLength(100);
             e.Property(x => x.Aciklama).HasMaxLength(500);
             e.HasIndex(x => x.Durum);

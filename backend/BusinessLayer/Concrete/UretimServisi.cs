@@ -224,6 +224,6 @@ public class UretimServisi(AppDbContext db, IStokLotuRepository lotlar, IUretimR
     {
         var mevcut = await uretimler.OnekliSeriNolarAsync(urun.SeriOneki, ct);
         var enBuyuk = Sira.EnBuyuk(mevcut, urun.SeriOneki);
-        return [.. Enumerable.Range(enBuyuk + 1, adet).Select(n => $"{urun.SeriOneki}{n:D4}")];
+        return [.. Enumerable.Range(enBuyuk + 1, adet).Select(n => $"{urun.SeriOneki}{n:D3}")];
     }
 }
