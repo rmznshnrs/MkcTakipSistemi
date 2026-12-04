@@ -106,7 +106,7 @@ export default function StokEkrani() {
           </div>
         )}
         {gorunum === "urun" && (
-          <div className="panel-arac">
+          <div className="panel-arac panel-arac--sekme">
             <nav className="sekmeler" aria-label="Ürün bölümü">
               <Link href={adres({ bolum: null })} replace className={`sekme${hurdaBolumu ? "" : " sekme--aktif"}`}
                 aria-current={hurdaBolumu ? undefined : "page"}>Ürünler</Link>
